@@ -1,0 +1,9 @@
+.env
+.env.local
+venv/
+__pycache__/
+node_modules/
+dist/
+
+# Raw Patient API answers: real patients' health data, kept local only
+testing/api_samples/
