@@ -67,19 +67,23 @@ def _check(message) -> None:
         raise RuntimeError("the answer was cut off at max_tokens")
 
 
-def ask(system: str, messages: list[dict]) -> str:
-    """A plain text answer. `messages`: [{"role": "user" | "assistant", "content": str}],
-    starting with a user message."""
-    reply = _model().invoke([{"role": "system", "content": system}, *messages])
-    _check(reply)
-    return reply.text.strip()
+# UNUSED since fix 18 (step 8 clean-up, 2026-12-08): only the old chat() used it; see ask_with_tools() and ask_structured(). Kept commented out for reference.
+# def ask(system: str, messages: list[dict]) -> str:
+#     """A plain text answer. `messages`: [{"role": "user" | "assistant", "content": str}],
+#     starting with a user message."""
+#     reply = _model().invoke([{"role": "system", "content": system}, *messages])
+#     _check(reply)
+#     return reply.text.strip()
+#
 
-def ask_with_tools(system: str, messages: list, tools: list, answer_now: bool = False):
+def ask_with_tools(system: str, messages: list, tools: list, answer_now: bool = False, must_use_tool: bool = False):
     """One step of the tool-using doctor chat (fix 18): an AIMessage that either
     asks for tools (its tool_calls) or answers. `messages` may hold LangChain
     messages (this turn's tool calls and results). answer_now: tools are still
     described (the history holds tool calls), but the model may not call one."""
     choice = None
+    if must_use_tool and not answer_now:  # 2026-12-08: a tool call is required before answering
+        choice = {"type": "any"} if PROVIDER == "anthropic" else "required"
     if answer_now:  # Anthropic takes {"type": "none"}; a bare "none" would mean a tool called "none"
         choice = {"type": "none"} if PROVIDER == "anthropic" else "none"
     reply = _model().bind_tools(tools, tool_choice=choice).invoke([{"role": "system", "content": system}, *messages])

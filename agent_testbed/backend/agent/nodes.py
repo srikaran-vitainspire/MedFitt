@@ -14,8 +14,8 @@ from sqlalchemy.orm import Session
 from agent import tools as chat_tools
 from agent.conditions import Reference, RuleResult, load_reference, rule_findings
 from agent.draft import with_doctor_names
-from agent.llm import ask, ask_with_tools
-from agent.prompts import DOCTOR_CHAT, core_block, record_block, status_block
+from agent.llm import ask_with_tools  # ask: only the old chat() used it (step 8)
+from agent.prompts import DOCTOR_CHAT, core_block, status_block  # record_block: unused (step 8)
 from agent.routing import finalize
 from app.source import clinic
 from store import assessments as assessment_store
@@ -23,11 +23,11 @@ from store import cases as case_store
 from store import crossed as crossed_store
 from store import plans as plan_store
 from store.db import session
-from store.models import Exercise
+from store.models import Condition, Exercise
 
 log = logging.getLogger("agent")
 
-HISTORY_FOR_CHAT = 20  # messages the chat model sees
+# HISTORY_FOR_CHAT = 20  # UNUSED since fix 18 (step 8): the old chat()'s limit. The chat now sees HISTORY_TURNS questions
 
 MAX_TOOL_CALLS = 5  # tool calls per doctor message (fix 18); then the AI must answer with what it has
 NO_ANSWER = "I couldn't put an answer together from the record. Please ask again, more narrowly."
@@ -59,8 +59,28 @@ def load_context(state: dict) -> dict:
         codes, context["chat_conditions"], context["chat_exercises"], facts = programme(
             db, context, ref, rule_findings(context, ref, today), context["assessment"], today,
             with_doctor_names(crossed) if crossed else {})
+        context["conditions_changed"] = conditions_changed(db, state.get("crossed_seen"), crossed)
     # tool_calls: a new turn starts with none used (the checkpointer keeps the last turn's count).
-    return {"context": context, "conditions": codes, "facts": facts, "tool_calls": 0}
+    return {"context": context, "conditions": codes, "facts": facts, "tool_calls": 0,
+            "crossed_seen": sorted(crossed)}
+
+
+def conditions_changed(db: Session, seen: list[str] | None, crossed: dict) -> str:
+    """2026-12-08, P2 retest: a doctor crossed out tinea mid-chat and asked about
+    Glute Bridge again; the AI reused its earlier check ("not allowed: tinea")
+    and said our rules contradicted the record. The checkpointer keeps what the
+    AI last saw (`seen`); when the crossed-out conditions differ now, the
+    system prompt says so. "" when nothing changed, or on a chat's first question."""
+    if seen is None:
+        return ""
+    out, back = sorted(set(crossed) - set(seen)), sorted(set(seen) - set(crossed))
+    if not out and not back:
+        return ""
+    names = {c.code: c.display_name for c in db.scalars(select(Condition).where(Condition.code.in_(out + back)))}
+    parts = [f"{', '.join(names.get(c, c) for c in out)} crossed out (no longer active)"] if out else []
+    parts += [f"{', '.join(names.get(c, c) for c in back)} back in (active again)"] if back else []
+    return (f"Since your last answer: {'; '.join(parts)}. Earlier exercise checks and draft details in this "
+            "chat are out of date: use the tools again before answering, and say what changed.")
 
 
 # The exercise types as the chat shows them, in this order.
@@ -137,14 +157,17 @@ def _crossed_note(x: dict | None) -> str:
 
 
 # ── chat (AI): a doctor asking about one of their patients ───────
+# (The old one-call chat below is commented out: see agent() further down.)
 
-def _history(messages: list) -> list[dict]:
-    """The conversation in the API's shape, starting with the doctor's message."""
-    turns = [{"role": "user" if isinstance(m, HumanMessage) else "assistant", "content": str(m.content)}
-             for m in messages if isinstance(m, (HumanMessage, AIMessage)) and str(m.content).strip()]
-    while turns and turns[0]["role"] != "user":
-        turns.pop(0)
-    return turns
+# UNUSED since fix 18 (step 8 clean-up, 2026-12-08): the old one-call chat() was its only user. Kept commented out for reference.
+# def _history(messages: list) -> list[dict]:
+#     """The conversation in the API's shape, starting with the doctor's message."""
+#     turns = [{"role": "user" if isinstance(m, HumanMessage) else "assistant", "content": str(m.content)}
+#              for m in messages if isinstance(m, (HumanMessage, AIMessage)) and str(m.content).strip()]
+#     while turns and turns[0]["role"] != "user":
+#         turns.pop(0)
+#     return turns
+
 
 
 _BOLD = re.compile(r"\*\*|__")
@@ -162,18 +185,21 @@ def _system(state: dict) -> str:
     """The tool-using chat's system prompt (fix 18): instructions, CONDITIONS,
     STATUS and the short PATIENT core. The rest comes from the tools."""
     ctx = state["context"]
+    changed = f"\n\nCHANGED\n{ctx['conditions_changed']}" if ctx.get("conditions_changed") else ""
     return (f"{DOCTOR_CHAT}\n\nCONDITIONS\n{ctx.get('chat_conditions') or 'none'}"
-            f"\n\nSTATUS\n{status_block(ctx)}\n\nPATIENT\n{core_block(state)}")
+            f"\n\nSTATUS\n{status_block(ctx)}\n\nPATIENT\n{core_block(state)}{changed}")
 
 
-def chat(state: dict) -> dict:
-    system = _system(state)
-    try:
-        reply = ask(system, _history(state["messages"][-HISTORY_FOR_CHAT:]))
-    except Exception as exc:
-        log.error("Chat call failed: %s", exc)
-        raise AgentUnavailable("The assistant is unavailable right now. Please try again in a minute.")
-    return {"messages": [AIMessage(content=plain(reply))]}
+# UNUSED since fix 18 (step 8 clean-up, 2026-12-08): the old one-call chat; the chat is now agent() with tools. Kept commented out for reference.
+# def chat(state: dict) -> dict:
+#     system = _system(state)
+#     try:
+#         reply = ask(system, _history(state["messages"][-HISTORY_FOR_CHAT:]))
+#     except Exception as exc:
+#         log.error("Chat call failed: %s", exc)
+#         raise AgentUnavailable("The assistant is unavailable right now. Please try again in a minute.")
+#     return {"messages": [AIMessage(content=plain(reply))]}
+
 
 
 # ── agent (AI with tools, fix 18): looks things up, then answers ─────────────
@@ -208,9 +234,20 @@ def agent(state: dict) -> dict:
     """One step of the tool-using chat: ask for tools, or answer. After
     MAX_TOOL_CALLS tool calls in this turn the model may only answer."""
     used = state.get("tool_calls", 0)
+    # 2026-12-08, P2 retest: after tinea was put back in, Haiku answered from its earlier check
+    # despite the CHANGED note and the prompt, and said "the same check gave the same result"
+    # without checking. So when the conditions changed, the first step must look something up.
+    must = bool((state.get("context") or {}).get("conditions_changed")) and used == 0
     try:
-        reply = ask_with_tools(_system(state), _turn_messages(state["messages"]), chat_tools.TOOLS,
-                               answer_now=used >= MAX_TOOL_CALLS)
+        try:
+            reply = ask_with_tools(_system(state), _turn_messages(state["messages"]), chat_tools.TOOLS,
+                                   answer_now=used >= MAX_TOOL_CALLS, **({"must_use_tool": True} if must else {}))
+        except Exception as exc:
+            if not must:
+                raise
+            log.warning("Required tool call refused (%s): asking again without it", exc)
+            reply = ask_with_tools(_system(state), _turn_messages(state["messages"]), chat_tools.TOOLS,
+                                   answer_now=used >= MAX_TOOL_CALLS)
     except Exception as exc:
         log.error("Chat agent call failed: %s", exc)
         raise AgentUnavailable("The assistant is unavailable right now. Please try again in a minute.")

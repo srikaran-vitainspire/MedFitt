@@ -150,9 +150,13 @@ def check_exercise(db: Session, facts: dict, name: str) -> dict:
     if found:
         out = {"exercise": ex.display_name, "allowed": True, **_entry(found, ex)}
     else:
-        why = [g["line"] for g in groups if ex.display_name in g["names"]]
-        if not why and ex.body_part == "hand":
-            why = ["Hand exercises are offered only for hand or wrist pain (a doctor can still add them)."]
+        # Every rule that leaves it out, each with its reason (2026-12-08, P1 retest: only the first
+        # rule was named, with no reason, and the AI then said his weight wasn't involved).
+        active = crossed_store.active(facts["codes"], facts.get("crossed") or {})
+        why = plan_store.left_out_reasons(db, ex.activity_type, active, facts.get("age"), facts.get("bmi"),
+                                          facts.get("readings") or {}, card_codes=facts["codes"])
+        if not why:
+            why = [g["line"] for g in groups if ex.display_name in g["names"]]
         if not why:  # e.g. not reviewed for one of the conditions: the grid's verdict
             c = next(c for c in plan_store.exercise_catalog(db, crossed_store.active(facts["codes"], facts.get("crossed") or {}),
                                                             facts.get("readings") or {}, card_codes=facts["codes"])

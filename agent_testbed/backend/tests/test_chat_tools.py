@@ -93,6 +93,29 @@ def test_bmi_30_still_leaves_glute_bridge_out_after_the_cross_out(db):
     assert out["allowed"] is False and "BMI 31.2 >= 30" in out["why"][0]
 
 
+def test_every_rule_is_named_with_its_reason(db):
+    """P1 retest 2026-12-08: tinea and BMI 31.2 both leave Glute Bridge out; the chat named only
+    tinea, with no reason, and then said his weight played no part."""
+    why = tools.check_exercise(db, p1(), "Glute Bridge")["why"]
+    assert len(why) == 2
+    assert why[0].startswith("Not advised for Fungal skin infection") and "mat" in why[0]  # the grid's own reason
+    assert "BMI 31.2 >= 30" in why[1] and "getting down to the floor" in why[1]
+
+
+def test_one_rule_only_when_only_one_applies(db):
+    why = tools.check_exercise(db, p2(), "Glute Bridge")["why"]
+    assert len(why) == 1 and "mat" in why[0]
+
+
+def test_left_out_reasons_is_empty_for_an_allowed_exercise(db):
+    from store import plans as plan_store
+    assert plan_store.left_out_reasons(db, "wall_pushup", p1()["codes"], 57, 31.2, p1()["readings"]) == []
+
+
+def test_the_prompt_asks_for_every_reason():
+    assert "give every reason check_exercise lists" in DOCTOR_CHAT
+
+
 def test_a_reading_rule_says_why(db):
     out = tools.check_exercise(db, p2(), "Running")
     assert out["allowed"] is False and out["why"][0].startswith("SpO2 not known")
@@ -352,3 +375,82 @@ def test_the_system_prompt_is_the_short_core():
     system = nodes._system({"context": full_context()})
     assert "\nSTATUS\n" in system and "\nPATIENT\n" in system and "\nCONDITIONS\n- Tinea" in system
     assert "\nEXERCISES\n" not in system and '"visits"' not in system
+
+
+# ── 2026-12-08, P2 retest: a condition crossed out mid-chat ─────────────────
+
+TINEA_OUT = {"skin_fungal": {"by": "d1", "at": "2026-12-08", "note": None}}
+
+
+def test_no_note_on_a_chats_first_question(db):
+    assert nodes.conditions_changed(db, None, TINEA_OUT) == ""
+
+
+def test_no_note_when_nothing_changed(db):
+    assert nodes.conditions_changed(db, ["skin_fungal"], TINEA_OUT) == ""
+    assert nodes.conditions_changed(db, [], {}) == ""
+
+
+def test_a_cross_out_since_the_last_answer_is_told(db):
+    note = nodes.conditions_changed(db, [], TINEA_OUT)
+    assert "Fungal skin infection (tinea) crossed out" in note and "out of date" in note
+
+
+def test_a_condition_back_in_is_told(db):
+    note = nodes.conditions_changed(db, ["skin_fungal"], {})
+    assert "Fungal skin infection (tinea) back in" in note
+
+
+def test_the_note_goes_into_the_system_prompt():
+    state = {"context": {"chat_conditions": "Asthma", "conditions_changed": "Since your last answer: X."},
+             "conditions": []}
+    assert "CHANGED\nSince your last answer: X." in nodes._system(state)
+    state["context"]["conditions_changed"] = ""
+    assert "CHANGED" not in nodes._system(state)
+
+
+def test_the_prompt_says_to_check_again_every_time():
+    assert "every time, even for an exercise you checked earlier in this chat" in DOCTOR_CHAT
+
+
+# ── 2026-12-08: after a change, the first step must look something up ───────
+
+def _agent_state(changed="", used=0):
+    return {"context": {"chat_conditions": "Asthma", "conditions_changed": changed}, "conditions": [],
+            "messages": [HumanMessage(content="Can he do Glute Bridge?")], "tool_calls": used}
+
+
+def _fake(monkeypatch, fail_forced=False):
+    calls = []
+
+    def ask(system, messages, tools, answer_now=False, must_use_tool=False):
+        calls.append(must_use_tool)
+        if must_use_tool and fail_forced:
+            raise RuntimeError("tool_choice not supported")
+        return AIMessage(content="An answer.")
+    monkeypatch.setattr(nodes, "ask_with_tools", ask)
+    return calls
+
+
+def test_a_change_requires_a_tool_call_first(monkeypatch):
+    calls = _fake(monkeypatch)
+    nodes.agent(_agent_state(changed="Since your last answer: tinea back in."))
+    assert calls == [True]
+
+
+def test_no_change_no_required_tool_call(monkeypatch):
+    calls = _fake(monkeypatch)
+    nodes.agent(_agent_state())
+    assert calls == [False]
+
+
+def test_only_the_first_step_is_forced(monkeypatch):
+    calls = _fake(monkeypatch)
+    nodes.agent(_agent_state(changed="Since your last answer: tinea back in.", used=1))
+    assert calls == [False]
+
+
+def test_a_refused_forced_call_is_asked_again_without_it(monkeypatch):
+    calls = _fake(monkeypatch, fail_forced=True)
+    out = nodes.agent(_agent_state(changed="Since your last answer: tinea back in."))
+    assert calls == [True, False] and out["messages"][0].content == "An answer."

@@ -17,3 +17,4 @@ class AgentState(TypedDict, total=False):
 
     facts: dict                               # what the rules decided, for the chat's tools (fix 18): codes, crossed, readings, age, bmi, doctor_writes
     tool_calls: int                           # tool calls in this turn (at most nodes.MAX_TOOL_CALLS)
+    crossed_seen: list[str]                   # crossed-out condition codes at the last question (2026-12-08): a change is told to the AI

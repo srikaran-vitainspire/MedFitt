@@ -220,7 +220,7 @@ class Message(Base):
     the readable record of what was said and what the agent decided."""
     __tablename__ = "messages"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    thread_id: Mapped[str] = mapped_column(String(128), index=True)  # agent.main.thread_id()
+    thread_id: Mapped[str] = mapped_column(String(128), index=True)  # store.chats (fix 18a)
     mode: Mapped[str] = mapped_column(String(16))  # patient | doctor
     patient_id: Mapped[str] = mapped_column(String(36), index=True)
     doctor_id: Mapped[str | None] = mapped_column(String(36), nullable=True)

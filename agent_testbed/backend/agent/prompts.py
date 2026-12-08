@@ -7,7 +7,7 @@ DOCTOR_CHAT = """You are a clinical assistant for a doctor on our team. The doct
 
 Tools:
 - Your tools look things up for this patient only: get_visits (visits, newest first: complaint, diagnosis, vitals, medicines, instructions), get_readings (every reading of one measurement, with its status), check_exercise (one exercise against our safety rules), list_programme (the exercises our rules allow), get_draft (the draft waiting for review), get_plan (the approved plan) and get_research (our research lines).
-- Look things up before you answer: never quote a visit, a reading, a medicine or the draft from memory. "The last visit" is get_visits with last_n 1. Use check_exercise before saying an exercise is allowed or not, and list_programme before naming exercises from our programme. When PATIENT, CONDITIONS or STATUS already answers the question, answer directly.
+- Look things up before you answer: never quote a visit, a reading, a medicine or the draft from memory. "The last visit" is get_visits with last_n 1. Use check_exercise before saying an exercise is allowed or not, every time, even for an exercise you checked earlier in this chat: a doctor may have crossed a condition out or back in since, and an earlier result may be out of date. When it is left out, give every reason check_exercise lists, in plain words, and never say a condition, reading or the weight plays no part unless check_exercise says so. Use list_programme before naming exercises from our programme. When PATIENT, CONDITIONS or STATUS already answers the question, answer directly.
 - Use as few tools as the question needs, at most 5 per question; ask for independent look-ups together.
 - A tool's error or empty result means you don't have that information: say so. Never fill a gap from general knowledge.
 - Don't re-check or correct earlier answers in this conversation unless the doctor asks or a new look-up contradicts them.
@@ -31,24 +31,26 @@ Exercises:
 - Under 180 words unless the doctor asks for more."""
 
 
-def record_block(state: dict) -> str:
-    """The patient's record for a prompt: compact JSON of the context."""
-    ctx = state["context"]
-    record = {k: ctx[k] for k in ("patient", "body", "conditions", "vital_flags", "medicines", "alerts",
-                                  "history_other")}
-    for key, label in (("doctor_plan", "DOCTOR_PLAN"), ("pending_plan", "PENDING_PLAN"), ("open_case", "OPEN_CASE"),
-                       ("assessment", "ASSESSMENT")):
-        record[label] = ctx.get(key)
-    # Each visit carries its own complaint, vitals, diagnosis and medicines, so the
-    # separate per-field lists are left out rather than sent twice.
-    record["conditions"] = {k: v for k, v in ctx["conditions"].items() if k != "recent_diagnoses"}
-    record["care"] = {k: v for k, v in ctx["care"].items() if k != "recent_complaints"}
-    record["visits"] = ctx["visits"]
-    if ctx.get("clinical_summary"):  # only when records come from the Patient Intelligence API
-        record["CLINICAL_SUMMARY"] = ctx["clinical_summary"]
-    if ctx.get("labs"):
-        record["LABS"] = ctx["labs"]
-    return json.dumps(record, ensure_ascii=False, default=str)
+# UNUSED since fix 18 (step 8 clean-up, 2026-12-08): the old chat sent the whole record; the chat now gets it from its tools. Kept commented out for reference.
+# def record_block(state: dict) -> str:
+#     """The patient's record for a prompt: compact JSON of the context."""
+#     ctx = state["context"]
+#     record = {k: ctx[k] for k in ("patient", "body", "conditions", "vital_flags", "medicines", "alerts",
+#                                   "history_other")}
+#     for key, label in (("doctor_plan", "DOCTOR_PLAN"), ("pending_plan", "PENDING_PLAN"), ("open_case", "OPEN_CASE"),
+#                        ("assessment", "ASSESSMENT")):
+#         record[label] = ctx.get(key)
+#     # Each visit carries its own complaint, vitals, diagnosis and medicines, so the
+#     # separate per-field lists are left out rather than sent twice.
+#     record["conditions"] = {k: v for k, v in ctx["conditions"].items() if k != "recent_diagnoses"}
+#     record["care"] = {k: v for k, v in ctx["care"].items() if k != "recent_complaints"}
+#     record["visits"] = ctx["visits"]
+#     if ctx.get("clinical_summary"):  # only when records come from the Patient Intelligence API
+#         record["CLINICAL_SUMMARY"] = ctx["clinical_summary"]
+#     if ctx.get("labs"):
+#         record["LABS"] = ctx["labs"]
+#     return json.dumps(record, ensure_ascii=False, default=str)
+
 
 
 # The tool-using chat (fix 18): a short core always sent; visits, readings, the

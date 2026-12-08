@@ -23,7 +23,8 @@ export default function App() {
   const [mode, setMode] = useState("patient");
   const [doctors, setDoctors] = useState([]);
   const [doctorId, setDoctorId] = useState("");
-  const [patients, setPatients] = useState([]);
+  // The patient list and whose it is: {doctorId ("" = no doctor chosen), list}.
+  const [patientList, setPatientList] = useState({ doctorId: null, list: [] });
   const [patientId, setPatientId] = useState("");
   const [search, setSearch] = useState("");
   // The doctors who saw the chosen patient: {patientId, list}.
@@ -45,15 +46,20 @@ export default function App() {
     let live = true;
     const t = setTimeout(() => {
       const params = new URLSearchParams({ limit: "200" });
-      if (mode === "doctor" && doctorId) params.set("doctor_id", doctorId);
+      const owner = mode === "doctor" ? doctorId : "";
+      if (owner) params.set("doctor_id", owner);
       if (search.trim()) params.set("search", search.trim());
       api("GET", `/patients?${params}`)
         .then((list) => {
           if (!live) return;
-          setPatients(list);
+          setPatientList({ doctorId: owner, list });
           setError((current) => (current.startsWith(PATIENTS_ERROR) ? "" : current));
         })
-        .catch((e) => live && setError(`${PATIENTS_ERROR}${e.message}`));
+        .catch((e) => {
+          if (!live) return;
+          setPatientList({ doctorId: owner, list: [] }); // failed: an empty list, not the previous doctor's
+          setError(`${PATIENTS_ERROR}${e.message}`);
+        });
     }, 300);
     return () => {
       live = false;
@@ -81,6 +87,8 @@ export default function App() {
         else {
           setError("");
           setDoctorId((current) => (list.some((d) => d.id === current) ? current : list[0].id));
+          // Opened by full id: the patient is open, so show the doctor's whole list again.
+          setSearch((s) => (FULL_ID.test(s.trim().toLowerCase()) ? "" : s));
         }
       })
       .catch((e) => live && setError(`Couldn't load the patient's doctors: ${e.message}`));
@@ -96,6 +104,11 @@ export default function App() {
   }
 
   const doctor = doctors.find((d) => d.id === doctorId);
+  // Only the list that belongs to the doctor chosen now: while the new doctor's
+  // list loads (or if it fails), the previous doctor's patients never show.
+  const owner = mode === "doctor" ? doctorId : "";
+  const patients = patientList.doctorId === owner ? patientList.list : [];
+  const listLoading = patientList.doctorId !== owner;
   const patientDoctors = seenBy && seenBy.patientId === patientId ? seenBy.list : [];
   const others = doctors.filter((d) => !patientDoctors.some((s) => s.id === d.id));
   return (
@@ -122,11 +135,9 @@ export default function App() {
               onChange={(e) => {
                 const id = e.target.value;
                 setDoctorId(id);
+                setSearch(""); // the new doctor's whole list, not filtered by an old search
                 if (!patientDoctors.length) setError(""); // a patient with no doctor: keep them, any doctor may open
-                else if (!patientDoctors.some((d) => d.id === id)) {
-                  setPatientId(""); // another doctor's list: start over
-                  setSearch("");
-                }
+                else if (!patientDoctors.some((d) => d.id === id)) setPatientId(""); // another doctor's list: start over
               }}
             >
               <option value="">Choose a doctor…</option>
@@ -154,16 +165,24 @@ export default function App() {
           {mode === "doctor" ? "Patient to ask about" : "View as patient"}
           <select value={patientId} onChange={(e) => setPatientId(e.target.value)} disabled={!patients.length && !patientId}>
             <option value="">
-              {`Choose a patient… (${patients.length})`}
+              {listLoading
+                ? "Loading patients…"
+                : doctor && !patients.length
+                  ? `No patients listed for Dr. ${doctor.name} (the clinic API lists 2+ visits only)`
+                  : `Choose a patient… (${patients.length})`}
             </option>
             {patientId && !patients.some((p) => p.id === patientId) && (
               <option value={patientId}>#{patientId.slice(0, 8)} · found by id</option>
             )}
-            {patients.map((p) => (
-              <option key={p.id} value={p.id}>
-                {patientLabel(p)}
-              </option>
-            ))}
+            {patients.length > 0 && (
+              <optgroup label={doctor ? `Seen by Dr. ${doctor.name} (${patients.length})` : `Patients (${patients.length})`}>
+                {patients.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {patientLabel(p)}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </label>
         <label>
@@ -305,7 +324,14 @@ function Chat({ patientId, doctor, onReply }) {
     setMessages((m) => [...m, { role: "user", content: message }]);
     try {
       const out = await api("POST", "/chat", { ...who, message, thread_id: threadId });
-      setMessages((m) => [...m, { role: "assistant", content: out.reply, lookedUp: out.looked_up || [] }]);
+      setMessages((m) => [
+        ...m,
+        { role: "assistant", content: out.reply, lookedUp: out.looked_up || [] },
+        // Bug #3: the answer came, but the chat log couldn't be saved.
+        ...(out.saved === false
+          ? [{ role: "error", content: "This answer couldn't be saved: it won't show after a reload." }]
+          : []),
+      ]);
       setThreadId(out.thread_id);
       loadChats(); // the title, question count and order have changed
       onReply();

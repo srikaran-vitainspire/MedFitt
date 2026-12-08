@@ -303,6 +303,45 @@ def candidates_detail(db: Session, codes: list[str], age: int | None, bmi: float
     return out, rules, groups
 
 
+def left_out_reasons(db: Session, activity_type: str, codes: list[str], age: int | None, bmi: float | None,
+                     readings: dict | None = None, card_codes: list[str] | None = None) -> list[str]:
+    """Every rule that leaves this one exercise out, each with its reason, in
+    plain words for the doctor chat (2026-12-08, P1 retest). candidates_detail()
+    removes exercises in order, so it names only the first rule: Glute Bridge
+    for P1 was "Not advised for tinea", and the BMI 30 floor rule, which also
+    leaves it out, was never named. Here each rule is checked on its own.
+    Empty when no rule leaves it out."""
+    ex = db.scalars(select(Exercise).where(Exercise.activity_type == activity_type)).first()
+    if ex is None:
+        return []
+    reasons: list[str] = []
+    display = {c.code: c.display_name for c in db.scalars(select(Condition).where(Condition.code.in_(codes)))}
+    grid = {r.condition_code: r for r in db.scalars(select(SafetyRule).where(
+        SafetyRule.activity_type == activity_type, SafetyRule.condition_code.in_(codes)))}
+    for code in codes:  # the safety grid, condition by condition (fails closed, as approved_exercises())
+        name, rule = display.get(code, code), grid.get(code)
+        if rule is None:
+            reasons.append(f"Not reviewed for {name} in our safety rules, so it isn't offered.")
+        elif rule.verdict == "avoid":
+            reasons.append(f"Not advised for {name}" + (f": {rule.note}" if rule.note else "."))
+    blocked, _ = reading_limits(db, codes, readings, card_codes)
+    if activity_type in blocked:
+        reasons.append(blocked[activity_type])
+    who = [f"age {age} >= {OLDER_AGE}"] if age is not None and age >= OLDER_AGE else []
+    who += [f"BMI {bmi:g} >= {HIGH_BMI:g}"] if bmi is not None and bmi >= HIGH_BMI else []
+    if who:
+        if ex.impact == "high":
+            reasons.append(f"High impact, left out at {' and '.join(who)} (provisional rule): hard on the joints.")
+        if ex.position == "floor":
+            reasons.append(f"On the floor, left out at {' and '.join(who)} (provisional rule): getting down "
+                           "to the floor and up again is hard.")
+    if bmi is not None and bmi < UNDERWEIGHT_BMI and ex.intensity == "vigorous":
+        reasons.append(f"Vigorous, left out at BMI {bmi:g} < {UNDERWEIGHT_BMI:g}, underweight (provisional rule).")
+    if ex.body_part == "hand" and not HAND_CODES & set(codes):
+        reasons.append("Hand exercises are offered only for hand or wrist pain (a doctor can still add them).")
+    return reasons
+
+
 def plan_entry(e: dict) -> dict:
     """An exercise as it is stored in a plan (with days a week since fix 14)."""
     return {k: e[k] for k in ("activity_type", "name", "unit", "sets", "amount", "notes", "days_per_week")}

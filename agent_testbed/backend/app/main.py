@@ -6,6 +6,7 @@ about them; a patient only sees the plan a doctor approved.
 from __future__ import annotations
 
 import logging
+import threading
 from contextlib import asynccontextmanager
 from typing import Literal
 
@@ -15,7 +16,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from agent.draft import generate_plan
-from agent.main import AgentUnavailable, close_memory, open_memory, run_turn
+from agent.main import AgentUnavailable, close_memory, open_memory, prune_memory, run_turn
 from app import patient_api
 from app.config import settings
 from app.db import fetch_one, pool
@@ -40,6 +41,7 @@ async def lifespan(_: FastAPI):
         pool.open()
     init_store()  # the agent's own tables in the temporary database
     open_memory()  # the agent's conversation memory, also in the temporary database
+    threading.Thread(target=prune_memory, name="prune-memory", daemon=True).start()  # bug #4: old copies, in the background
     yield
     close_memory()
     if not USING_API:
@@ -78,7 +80,9 @@ def list_doctors():
 
 @app.get("/patients")
 def list_patients(doctor_id: str | None = None, search: str = "",
-                  limit: int = Query(100, ge=1, le=500), min_visits: int = Query(2, ge=1, le=50)):
+                  limit: int = Query(100, ge=1, le=500), min_visits: int = Query(1, ge=1, le=50)):
+    # 1: a patient seen once is listed too (2026-12-08). The colleague's API
+    # (CLINIC_SOURCE=api) still lists only 2+ visits: it has no setting for it.
     return clinic.patients(doctor_id, search, limit, min_visits)
 
 
