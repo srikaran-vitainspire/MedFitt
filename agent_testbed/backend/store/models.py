@@ -229,6 +229,21 @@ class Message(Base):
     meta: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # the agent's decision (assistant turns)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
+class ChatThread(Base):
+    """One chat between a doctor and the agent about one patient (fix 18a).
+    A doctor can start a new chat and go back to any older one; nothing is
+    deleted. The chat with the latest last_at is the one shown by default.
+    thread_id is the key used by messages and LangGraph's checkpointer.
+    store.chats"""
+    __tablename__ = "chat_threads"
+    __table_args__ = (Index("ix_chat_threads_doctor_patient", "doctor_id", "patient_id", "last_at"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    thread_id: Mapped[str] = mapped_column(String(128), unique=True)
+    doctor_id: Mapped[str] = mapped_column(String(36))
+    patient_id: Mapped[str] = mapped_column(String(36))
+    title: Mapped[str] = mapped_column(Text, default="")  # the chat's first question, shortened
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    last_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)  # the latest message
 
 class Case(Base):
     """Something the agent passed to a doctor. One open case per patient;

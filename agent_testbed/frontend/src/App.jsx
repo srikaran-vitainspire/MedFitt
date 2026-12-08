@@ -228,20 +228,69 @@ function ReviewQueue({ doctor, version, current, onOpen }) {
   );
 }
 
+// When a chat was last used, e.g. "2 Dec, 17:41".
+function chatWhen(iso) {
+  return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
 function Chat({ patientId, doctor, onReply }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  // Fix 18a: the chat on screen (null: the one used last, as the server decides),
+  // this doctor's chats with this patient, and whether that list is open.
+  const [threadId, setThreadId] = useState(null);
+  const [chats, setChats] = useState([]);
+  const [showChats, setShowChats] = useState(false);
+  const [chatError, setChatError] = useState("");
   const endRef = useRef(null);
+  const who = { patient_id: patientId, doctor_id: doctor.id };
 
-  // The conversation is saved on the server: show it again after a reload.
-  useEffect(() => {
-    const query = new URLSearchParams({ patient_id: patientId, doctor_id: doctor.id });
-    api("GET", `/chat/history?${query}`)
+  function loadChats() {
+    return api("GET", `/chats?${new URLSearchParams(who)}`)
+      .then((list) => {
+        setChats(list);
+        return list;
+      })
+      .catch(() => []);
+  }
+
+  // A chat's messages are saved on the server: show them again after a reload.
+  function loadHistory(thread) {
+    const query = new URLSearchParams(thread ? { ...who, thread_id: thread } : who);
+    return api("GET", `/chat/history?${query}`)
       .then((saved) => setMessages(saved.map((m) => ({ role: m.role, content: m.content,
                                                        lookedUp: m.meta?.looked_up || [] }))))
-      .catch(() => {});
+      .catch((err) => setChatError(err.message));
+  }
+
+  // Opening a patient shows the chat used last; the list says which one that is.
+  useEffect(() => {
+    loadHistory(null);
+    loadChats().then((list) => setThreadId(list[0]?.thread_id ?? null));
   }, [patientId, doctor.id]);
+
+  async function newChat() {
+    setChatError("");
+    try {
+      const chat = await api("POST", "/chats", who);
+      setThreadId(chat.thread_id);
+      setMessages([]);
+      setShowChats(false);
+      loadChats();
+    } catch (err) {
+      setChatError(err.message);
+    }
+  }
+
+  function openChat(thread) {
+    setChatError("");
+    setShowChats(false);
+    if (thread === threadId) return;
+    setThreadId(thread);
+    setMessages([]);
+    loadHistory(thread);
+  }
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -255,8 +304,10 @@ function Chat({ patientId, doctor, onReply }) {
     setBusy(true);
     setMessages((m) => [...m, { role: "user", content: message }]);
     try {
-      const out = await api("POST", "/chat", { patient_id: patientId, doctor_id: doctor.id, message });
+      const out = await api("POST", "/chat", { ...who, message, thread_id: threadId });
       setMessages((m) => [...m, { role: "assistant", content: out.reply, lookedUp: out.looked_up || [] }]);
+      setThreadId(out.thread_id);
+      loadChats(); // the title, question count and order have changed
       onReply();
     } catch (err) {
       setMessages((m) => [...m, { role: "error", content: err.message }]);
@@ -268,8 +319,34 @@ function Chat({ patientId, doctor, onReply }) {
   return (
     <section className="chat card">
       <div className="chat-head small muted">
-        Dr. {doctor.name} asking about patient #{patientId.slice(0, 8)}
+        <span>Dr. {doctor.name} asking about patient #{patientId.slice(0, 8)}</span>
+        <span className="chat-actions">
+          <button type="button" className="link" disabled={busy || chats.length === 0}
+                  onClick={() => setShowChats((s) => !s)}>
+            Previous chats ({chats.length}) {showChats ? "▴" : "▾"}
+          </button>
+          {/* An empty chat is already new: nothing to start. */}
+          <button type="button" className="link" disabled={busy || messages.length === 0} onClick={newChat}>
+            + New chat
+          </button>
+        </span>
       </div>
+      {showChats && (
+        <ul className="chat-list">
+          {chats.map((c) => (
+            <li key={c.thread_id}>
+              <button type="button" className={c.thread_id === threadId ? "on" : ""} onClick={() => openChat(c.thread_id)}>
+                <span className="chat-title">{c.title || "New chat (no questions yet)"}</span>
+                <span className="muted small">
+                  {chatWhen(c.last_at)} · {c.questions} question{c.questions === 1 ? "" : "s"}
+                  {c.thread_id === threadId ? " · open" : ""}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {chatError && <p className="error small">{chatError}</p>}
       <div className="messages">
         {messages.length === 0 && (
           <p className="muted">Ask about this patient, e.g. “What happened at the last visit?” or “Summarise their BP trend.”</p>

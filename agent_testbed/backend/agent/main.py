@@ -17,6 +17,7 @@ from agent import nodes
 from agent import tools as chat_tools
 from agent.nodes import AgentUnavailable
 from agent.state import AgentState
+from store import chats as chat_store
 from store import messages as message_store
 from store.db import SCHEMA, psycopg_url, session
 
@@ -64,16 +65,21 @@ graph = build_graph()
 
 
 def thread_id(patient_id: str, doctor_id: str) -> str:
-    """One conversation per doctor and patient."""
-    return f"doctor:{doctor_id}:{patient_id}"
+    """The first chat of a doctor and patient (fix 18a: later ones come from store.chats)."""
+    return chat_store.legacy_id(doctor_id, patient_id)
 
 
-def run_turn(patient_id: str, doctor_id: str, message: str) -> dict:
-    thread = thread_id(patient_id, doctor_id)
+def run_turn(patient_id: str, doctor_id: str, message: str, thread: str | None = None) -> dict:
+    """One question in a chat: the given one (app.main has checked it is this
+    doctor's chat with this patient), else the one used last (fix 18a)."""
+    if thread is None:
+        with session() as db:
+            thread = chat_store.current(db, doctor_id, patient_id)
     state = graph.invoke({"messages": [HumanMessage(content=message)], "patient_id": patient_id,
                           "doctor_id": doctor_id}, {"configurable": {"thread_id": thread}})
     reply = state["messages"][-1].content
     decision = {"conditions": state.get("conditions", []), "looked_up": nodes.looked_up(state["messages"])}
     with session() as db:
         message_store.save_turn(db, thread, "doctor", patient_id, doctor_id, message, reply, decision)
-    return {"reply": reply, **decision}
+        chat_store.touch(db, thread, doctor_id, patient_id, message)
+    return {"reply": reply, "thread_id": thread, **decision}

@@ -15,13 +15,14 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from agent.draft import generate_plan
-from agent.main import AgentUnavailable, close_memory, open_memory, run_turn, thread_id
+from agent.main import AgentUnavailable, close_memory, open_memory, run_turn
 from app import patient_api
 from app.config import settings
 from app.db import fetch_one, pool
 from app.source import USING_API, clinic
 from store import assessments as assessment_store
 from store import cases as case_store
+from store import chats as chat_store
 from store import crossed as crossed_store
 from store import main_condition as main_store
 from store import messages as message_store
@@ -109,13 +110,28 @@ class ChatIn(BaseModel):
     patient_id: str
     doctor_id: str = Field(min_length=1)
     message: str = Field(min_length=1, max_length=2000)
+    thread_id: str | None = None  # fix 18a: which chat; none = the one used last
+
+
+class NewChatIn(BaseModel):
+    patient_id: str
+    doctor_id: str = Field(min_length=1)
+
+
+def _check_chat(db, thread: str, doctor_id: str, patient_id: str) -> None:
+    if not chat_store.belongs(db, thread, doctor_id, patient_id):
+        raise HTTPException(404, "This chat isn't this doctor's chat with this patient.")
 
 
 @app.post("/chat")
 def chat(body: ChatIn):
-    """A doctor asks the agent about one of their patients."""
+    """A doctor asks the agent about one of their patients, in the given chat
+    or else the one used last."""
+    if body.thread_id:
+        with session() as db:
+            _check_chat(db, body.thread_id, body.doctor_id, body.patient_id)
     try:
-        return run_turn(body.patient_id, body.doctor_id, body.message.strip())
+        return run_turn(body.patient_id, body.doctor_id, body.message.strip(), body.thread_id or None)
     except AgentUnavailable as exc:
         raise HTTPException(503, str(exc))
     except ValueError as exc:  # unknown patient
@@ -123,10 +139,29 @@ def chat(body: ChatIn):
 
 
 @app.get("/chat/history")
-def chat_history(patient_id: str, doctor_id: str):
-    """The saved conversation, oldest first, so a reload shows it again."""
+def chat_history(patient_id: str, doctor_id: str, thread_id: str | None = None):
+    """A chat's messages, oldest first, so a reload shows it again: the given
+    chat, else the one used last."""
     with session() as db:
-        return message_store.history(db, thread_id(patient_id, doctor_id))
+        if thread_id:
+            _check_chat(db, thread_id, doctor_id, patient_id)
+        return message_store.history(db, thread_id or chat_store.current(db, doctor_id, patient_id))
+
+
+@app.get("/chats")
+def list_chats(patient_id: str, doctor_id: str):
+    """Fix 18a: this doctor's chats about this patient, the one used last
+    first: {thread_id, title, questions, started_at, last_at}."""
+    with session() as db:
+        return chat_store.list_chats(db, doctor_id, patient_id)
+
+
+@app.post("/chats")
+def new_chat(body: NewChatIn):
+    """Fix 18a, "New chat": starts a chat that becomes the current one. If the
+    current chat has no questions yet, that one is returned instead."""
+    with session() as db:
+        return chat_store.start(db, body.doctor_id, body.patient_id)
 
 
 # ── The agent's own data: plans, drafts, cases (temporary database) ──────────

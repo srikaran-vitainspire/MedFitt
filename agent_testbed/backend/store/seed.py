@@ -18,7 +18,7 @@ from pathlib import Path
 from sqlalchemy import text
 
 from store.cards import parse_leave_out
-from store import reference
+from store import chats, reference
 from store.db import SCHEMA, Base, engine, session
 from store.models import (AskQuestion, Condition, ConditionCard, ConditionAlias, Exercise, ReadingRule, SafetyRule, TimeWindow,
                           WarningComplaint)
@@ -89,6 +89,11 @@ def init_store() -> None:
         db.add_all(AskQuestion(who=r["who"].strip(), question=r["question"].strip(), **ask_flags(r, exercises))
                    for r in _rows("ask_before_approving.csv") if r.get("question"))
         db.add_all(ConditionCard(**c) for c in condition_cards(conditions, exercises))
+    # Fix 18a: chats saved before chat_threads existed get a row, so they show in the list.
+    with session() as db:
+        added = chats.import_old(db)
+    if added:
+        log.info("Chats from before fix 18a listed: %d", added)
 
 
 def ask_flags(r: dict, exercises: dict) -> dict:

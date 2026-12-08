@@ -76,7 +76,17 @@ button.link { background: none; border: 0; color: var(--primary); cursor: pointe
 .pad { padding: 0 16px; }
 .workspace { display: grid; grid-template-columns: 1fr 400px; gap: 16px; padding: 16px; height: calc(100vh - 150px); }
 .chat { display: flex; flex-direction: column; margin: 0; min-height: 0; }
-.chat-head { padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.chat-head { padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 8px;
+             display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chat-actions { display: flex; gap: 4px; white-space: nowrap; }
+/* Fix 18a: previous chats, scrolling when there are many */
+.chat-list { list-style: none; margin: 0 0 8px; padding: 4px; max-height: 220px; overflow-y: auto;
+             border: 1px solid var(--line); border-radius: 8px; }
+.chat-list button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%;
+                    text-align: left; background: none; border: 0; border-radius: 6px; padding: 6px 8px; cursor: pointer; }
+.chat-list button:hover { background: var(--bg); }
+.chat-list button.on { background: #eaf2ff; }
+.chat-title { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 8px; }
 .msg.error { align-self: flex-start; background: #fdecea; color: var(--bad); }
 .side { overflow-y: auto; }
