@@ -1,0 +1,11 @@
+// Cloudflare Workers: serves the built frontend (npm run build → dist/) as static files.
+// VITE_API_URL (the backend) is set as a build variable in the Cloudflare dashboard.
+{
+  "name": "medfitt",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // One page app: any path that isn't a file gets index.html
+    "not_found_handling": "single-page-application"
+  }
+}
