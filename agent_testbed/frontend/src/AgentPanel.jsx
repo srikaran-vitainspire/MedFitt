@@ -18,11 +18,12 @@ const READING_DAYS = [
   [365, "last year"],
 ];
 
-export default function AgentPanel({ patientId, doctor, doctors, version, onChanged }) {
+export default function AgentPanel({ patientId, version, onChanged }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [readingDays, setReadingDays] = useState(90);
+  const [editing, setEditing] = useState(false); // the current plan's editor is open (2026-12-09)
 
   useEffect(() => {
     setError("");
@@ -36,7 +37,7 @@ export default function AgentPanel({ patientId, doctor, doctors, version, onChan
     setBusy(true);
     setError("");
     try {
-      await api("POST", `/patients/${patientId}/assess`, { doctor_id: doctor.id, reading_days: readingDays });
+      await api("POST", `/patients/${patientId}/assess`, { reading_days: readingDays });
       onChanged();
     } catch (e) {
       setError(e.message);
@@ -46,7 +47,6 @@ export default function AgentPanel({ patientId, doctor, doctors, version, onChan
   }
 
   if (!data) return error ? <p className="error">{error}</p> : null;
-  const doctorName = (id) => doctors.find((d) => d.id === id)?.name || "a doctor";
   const { plan, pending, assessment, open_case } = data;
 
   return (
@@ -68,16 +68,27 @@ export default function AgentPanel({ patientId, doctor, doctors, version, onChan
         </button>
       </div>
       {error && <p className="error small pad">{error}</p>}
-      {open_case && <CaseCard c={open_case} doctor={doctor} onChanged={onChanged} />}
+      {open_case && <CaseCard c={open_case} onChanged={onChanged} />}
       {pending && (
-        <ReviewCard key={pending.id} p={pending} patientId={patientId} assessment={assessment} doctor={doctor} onChanged={onChanged} />
+        <ReviewCard key={pending.id} p={pending} patientId={patientId} assessment={assessment} onChanged={onChanged} />
       )}
       <div className="card">
-        <h3>Current plan</h3>
-        {plan ? (
+        <div className="row-between">
+          <h3>Current plan</h3>
+          {plan && !editing && (
+            <button className="link" onClick={() => setEditing(true)}>
+              ✎ Edit plan
+            </button>
+          )}
+        </div>
+        {plan && editing ? (
+          <PlanEditor plan={plan} patientId={patientId} onCancel={() => setEditing(false)}
+                      onSaved={() => { setEditing(false); onChanged(); }} />
+        ) : plan ? (
           <>
             <div className="small muted">
-              Approved by Dr. {doctorName(plan.doctor_id)} · {plan.given_on}
+              Approved{plan.reviewer_name ? ` by ${plan.reviewer_name}` : ""} · {plan.given_on}
+              {plan.last_edit && ` · last edited ${plan.last_edit.on}${plan.last_edit.by ? ` by ${plan.last_edit.by}` : ""}`}
             </div>
             <p className="small pre">{plan.instructions}</p>
             {plan.exercises.map((e, i) => (
@@ -92,6 +103,7 @@ export default function AgentPanel({ patientId, doctor, doctors, version, onChan
         ) : (
           <div className="small muted">No approved plan yet.</div>
         )}
+        <PlanIssues patientId={patientId} currentPlanId={plan?.id} version={version} onChanged={onChanged} />
       </div>
     </>
   );
@@ -100,6 +112,175 @@ export default function AgentPanel({ patientId, doctor, doctors, version, onChan
 // The patient's progress on the current plan (2026-12-09), read-only: what
 // they ticked on the patient page over the last 7 days.
 const shortDay = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
+
+// Problems the patient reported with an exercise (2026-12-09), newest first:
+// date, exercise and the patient's note. Earlier plans' problems are kept and marked.
+// The doctor marks each one resolved (or open again); open ones first.
+function PlanIssues({ patientId, currentPlanId, version, onChanged }) {
+  const [issues, setIssues] = useState([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api("GET", `/patients/${patientId}/issues`)
+      .then((out) => setIssues(out.issues))
+      .catch(() => setIssues([]));
+  }, [patientId, version]);
+
+  async function resolve(id, resolved) {
+    setError("");
+    try {
+      const out = await api("POST", `/patients/${patientId}/issues/${id}/resolve`, { resolved });
+      setIssues(out.issues);
+      onChanged();
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  if (!issues.length) return null;
+  const open = issues.filter((x) => !x.resolved_on);
+  const shown = [...open, ...issues.filter((x) => x.resolved_on)];
+  return (
+    <div className={`plan-issues ${open.length ? "" : "all-resolved"}`}>
+      <strong className="small">
+        {open.length ? `⚠ Problems reported by the patient: ${open.length} open` : "Problems reported by the patient: all resolved"}
+        {issues.length > open.length && open.length ? ` · ${issues.length - open.length} resolved` : ""}
+      </strong>
+      {shown.map((x) => (
+        <div key={x.id} className={`small row-item issue-row ${x.resolved_on ? "resolved" : ""}`}>
+          <span>
+            <strong>{x.day}</strong> · {x.exercise}
+            {x.plan_id !== currentPlanId && <span className="muted"> (earlier plan)</span>}: {x.note}
+            {x.resolved_on && <span className="good"> · ✓ Resolved {x.resolved_on}</span>}
+          </span>
+          <button className="link" onClick={() => resolve(x.id, !x.resolved_on)}>
+            {x.resolved_on ? "Reopen" : "Mark resolved"}
+          </button>
+        </div>
+      ))}
+      {error && <p className="error small">{error}</p>}
+    </div>
+  );
+}
+
+// The doctor edits the current plan in place (2026-12-09): the same plan, so the
+// patient's ticks carry on; each edit is kept with what it was before. Like a
+// draft, the safety grid only warns, nothing is blocked.
+function PlanEditor({ plan, patientId, onCancel, onSaved }) {
+  const [exercises, setExercises] = useState(plan.exercises.map((e) => ({ ...e })));
+  const [instructions, setInstructions] = useState(plan.instructions);
+  const [reviewer, setReviewer] = useState("");
+  const [catalog, setCatalog] = useState([]);
+  const [warnings, setWarnings] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const conditions = plan.conditions || [];
+
+  useEffect(() => {
+    const params = new URLSearchParams({ conditions: conditions.join(","), patient_id: patientId });
+    api("GET", `/exercises?${params}`).then(setCatalog).catch((e) => setError(e.message));
+  }, [plan.id, patientId]);
+
+  useEffect(() => {
+    const valid = exercises.filter((e) => e.sets >= 1 && e.amount > 0);
+    const t = setTimeout(() => {
+      api("POST", "/plans/check", { conditions, exercises: valid.map(payload), patient_id: patientId })
+        .then((out) => setWarnings(out.warnings))
+        .catch(() => {});
+    }, 300);
+    return () => clearTimeout(t);
+  }, [exercises, patientId]);
+
+  const update = (i, field, value) => setExercises((xs) => xs.map((x, j) => (j === i ? { ...x, [field]: value } : x)));
+  const remove = (i) => setExercises((xs) => xs.filter((_, j) => j !== i));
+  function add(kind) {
+    const e = catalog.find((c) => c.activity_type === kind);
+    if (!e) return;
+    setExercises((xs) => [...xs, { activity_type: kind, name: e.name, unit: e.unit, sets: e.default_sets,
+                                   amount: e.default_amount, notes: e.verdict === "modify" ? e.notes : "",
+                                   days_per_week: e.days_per_week }]);
+  }
+
+  async function save() {
+    setSaving(true);
+    setError("");
+    try {
+      await api("POST", `/plans/${plan.id}/edit`, { reviewer_name: reviewer.trim() || null, instructions,
+                                                     exercises: exercises.map(payload) });
+      onSaved();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const unused = catalog.filter((c) => !exercises.some((e) => e.activity_type === c.activity_type));
+  const allowedToAdd = unused.filter((c) => c.verdict === "safe" || c.verdict === "modify");
+  const otherToAdd = unused.filter((c) => c.verdict !== "safe" && c.verdict !== "modify");
+  const infoOf = (kind) => catalog.find((c) => c.activity_type === kind);
+  return (
+    <div className="plan-editor">
+      <p className="small muted">
+        Changes go to the patient's page straight away. Their progress carries on.
+      </p>
+      <div className="exercises">
+        {exercises.map((e, i) => (
+          <div key={e.activity_type} className="exercise">
+            <div className="row-between">
+              <strong className="small">{e.name}</strong>
+              <button className="link danger small" onClick={() => remove(i)}>
+                Remove
+              </button>
+            </div>
+            <DoseRow e={e} info={infoOf(e.activity_type)} update={(k, v) => update(i, k, v)} />
+            <input className="small" value={e.notes || ""} placeholder="Note for the patient (optional)"
+                   onChange={(ev) => update(i, "notes", ev.target.value)} />
+            {(warnings[e.activity_type] || []).map((w, j) => (
+              <div key={j} className="warning">⚠ {w}</div>
+            ))}
+          </div>
+        ))}
+        {exercises.length === 0 && <div className="small muted">No exercises.</div>}
+      </div>
+      <div className="add-exercise">
+        <select className="small" value="" onChange={(ev) => add(ev.target.value)} disabled={!unused.length}>
+          <option value="">+ Add an exercise…</option>
+          {allowedToAdd.map((c) => (
+            <option key={c.activity_type} value={c.activity_type}>
+              {c.name}
+              {c.verdict === "modify" && c.notes ? ` (${short(c.notes, 50)})` : ""}
+            </option>
+          ))}
+          {otherToAdd.length > 0 && (
+            <optgroup label="Other exercises (a warning if added)">
+              {otherToAdd.map((c) => (
+                <option key={c.activity_type} value={c.activity_type}>
+                  {c.name} ({c.verdict})
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+      </div>
+      <label className="sub">
+        Instructions for the patient
+        <textarea rows={6} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+      </label>
+      {error && <p className="error small">{error}</p>}
+      <div className="actions">
+        <input value={reviewer} onChange={(e) => setReviewer(e.target.value)} maxLength={100}
+               placeholder="Your name (optional)" aria-label="Your name (optional)" />
+        <button className="primary" disabled={saving || !instructions.trim()} onClick={save}>
+          {saving ? "Saving…" : "Save changes"}
+        </button>
+        <button className="link" onClick={onCancel} disabled={saving}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function PlanProgress({ patientId, plan, version }) {
   const [progress, setProgress] = useState(undefined);
@@ -364,7 +545,7 @@ function AssessmentView({ a, crossed = {} }) {
   );
 }
 
-function ReviewCard({ p, patientId, assessment, doctor, onChanged }) {
+function ReviewCard({ p, patientId, assessment, onChanged }) {
   const [exercises, setExercises] = useState(p.exercises);
   const [instructions, setInstructions] = useState(p.instructions);
   const [catalog, setCatalog] = useState([]);
@@ -373,6 +554,8 @@ function ReviewCard({ p, patientId, assessment, doctor, onChanged }) {
   const [buttons, setButtons] = useState({ conditions: [], fixed: [] });
   const [crossVersion, setCrossVersion] = useState(0);
   const [note, setNote] = useState("");
+  // The portal: no login, so the doctor may type their name; kept with the review (optional).
+  const [reviewer, setReviewer] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -399,7 +582,7 @@ function ReviewCard({ p, patientId, assessment, doctor, onChanged }) {
   async function toggleCross(code, crossed) {
     setError("");
     try {
-      await api("POST", `/patients/${patientId}/crossed`, { doctor_id: doctor.id, code, crossed });
+      await api("POST", `/patients/${patientId}/crossed`, { code, crossed });
       setCrossVersion((v) => v + 1);
     } catch (e) {
       setError(e.message);
@@ -410,7 +593,7 @@ function ReviewCard({ p, patientId, assessment, doctor, onChanged }) {
   async function chooseMain(codes) {
     setError("");
     try {
-      await api("POST", `/patients/${patientId}/main`, { doctor_id: doctor.id, codes });
+      await api("POST", `/patients/${patientId}/main`, { codes });
       setCrossVersion((v) => v + 1);
     } catch (e) {
       setError(e.message);
@@ -430,7 +613,7 @@ function ReviewCard({ p, patientId, assessment, doctor, onChanged }) {
   async function act(path, body) {
     setError("");
     try {
-      await api("POST", `/proposals/${p.id}/${path}`, { doctor_id: doctor.id, ...body });
+      await api("POST", `/proposals/${p.id}/${path}`, { reviewer_name: reviewer.trim() || null, ...body });
       onChanged();
     } catch (e) {
       setError(e.message);
@@ -553,6 +736,8 @@ function ReviewCard({ p, patientId, assessment, doctor, onChanged }) {
       </label>
       {error && <p className="error small">{error}</p>}
       <div className="actions">
+        <input value={reviewer} onChange={(e) => setReviewer(e.target.value)} maxLength={100}
+               placeholder="Your name (optional)" aria-label="Your name (optional)" />
         <button className="primary" disabled={!instructions.trim()}
                 onClick={() => act("approve", { instructions, exercises: exercises.map(payload), note: note || null })}>
           Approve
@@ -568,14 +753,14 @@ function ReviewCard({ p, patientId, assessment, doctor, onChanged }) {
 
 const payload = (e) => ({ activity_type: e.activity_type, sets: e.sets, amount: e.amount, notes: e.notes || "",
                           ...(e.days_per_week ? { days_per_week: e.days_per_week } : {}) });
-function CaseCard({ c, doctor, onChanged }) {
+function CaseCard({ c, onChanged }) {
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
 
   async function close() {
     setError("");
     try {
-      await api("POST", `/cases/${c.id}/close`, { doctor_id: doctor.id, note: note || null });
+      await api("POST", `/cases/${c.id}/close`, { note: note || null });
       onChanged();
     } catch (e) {
       setError(e.message);

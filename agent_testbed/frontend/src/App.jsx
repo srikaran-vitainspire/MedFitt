@@ -4,9 +4,9 @@ import AgentPanel from "./AgentPanel.jsx";
 import PatientPlan from "./PatientPlan.jsx";
 
 // No login. Patient tab: pick a patient and see the plan their doctor
-// approved (patients don't chat with the agent). Doctor tab: pick a doctor and
-// one of their patients, ask the agent about them, generate and review plans. The
-// right-hand panel shows exactly what the agent knows about that patient.
+// approved (patients don't chat with the agent). Doctor tab (the portal,
+// 2026-12-09): enter a patient id; every doctor gets the same screen, with no
+// doctor to choose. Ask the agent about the patient, generate and review plans.
 
 const sexShort = (s) => ({ FEMALE: "F", MALE: "M", OTHER: "O" })[s] || "?";
 const FULL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,43 +21,32 @@ function patientLabel(p) {
 
 export default function App() {
   const [mode, setMode] = useState("patient");
-  const [doctors, setDoctors] = useState([]);
-  const [doctorId, setDoctorId] = useState("");
-  // The patient list and whose it is: {doctorId ("" = no doctor chosen), list}.
-  const [patientList, setPatientList] = useState({ doctorId: null, list: [] });
+  // The patient list; null while the first load is on its way.
+  const [patientList, setPatientList] = useState(null);
   const [patientId, setPatientId] = useState("");
   const [search, setSearch] = useState("");
-  // The doctors who saw the chosen patient: {patientId, list}.
-  const [seenBy, setSeenBy] = useState(null);
   const [error, setError] = useState("");
   // Bumped after each reply or review, so the side panels reload.
   const [version, setVersion] = useState(0);
   const bump = () => setVersion((v) => v + 1);
 
-  useEffect(() => {
-    api("GET", "/doctors").then(setDoctors).catch((e) => setError(`Couldn't load doctors: ${e.message}`));
-  }, []);
-
-  // Patient list: the chosen doctor's patients, or everyone (patient mode, or
-  // a doctor-mode user picking the patient first).
+  // Patient list (the same in both tabs: no doctor is chosen).
   // Only the latest request counts: an older one finishing late (or failing)
   // never overwrites it, and a successful load clears an earlier failure.
   useEffect(() => {
     let live = true;
     const t = setTimeout(() => {
       const params = new URLSearchParams({ limit: "200" });
-      const owner = mode === "doctor" ? doctorId : "";
-      if (owner) params.set("doctor_id", owner);
       if (search.trim()) params.set("search", search.trim());
       api("GET", `/patients?${params}`)
         .then((list) => {
           if (!live) return;
-          setPatientList({ doctorId: owner, list });
+          setPatientList(list);
           setError((current) => (current.startsWith(PATIENTS_ERROR) ? "" : current));
         })
         .catch((e) => {
           if (!live) return;
-          setPatientList({ doctorId: owner, list: [] }); // failed: an empty list, not the previous doctor's
+          setPatientList([]);
           setError(`${PATIENTS_ERROR}${e.message}`);
         });
     }, 300);
@@ -65,7 +54,7 @@ export default function App() {
       live = false;
       clearTimeout(t);
     };
-  }, [mode, doctorId, search]);
+  }, [search]);
 
   // A full patient id typed in: open that patient straight away.
   useEffect(() => {
@@ -73,45 +62,14 @@ export default function App() {
     if (FULL_ID.test(id)) setPatientId(id);
   }, [search]);
 
-  // Doctor mode: load the chosen patient's doctors. A doctor already chosen who
-  // saw the patient stays; otherwise none is picked: the user chooses from the
-  // "Saw patient" list, and nothing (chat, Generate) runs until they do.
-  useEffect(() => {
-    if (mode !== "doctor" || !patientId) return;
-    let live = true;
-    api("GET", `/patients/${patientId}/doctors`)
-      .then((list) => {
-        if (!live) return;
-        setSeenBy({ patientId, list });
-        // No doctor on any visit (or an unknown id / under 18): any doctor may open the patient (POC).
-        if (!list.length) setError(`No doctor is recorded on patient #${patientId.slice(0, 8)}'s visits: choose any doctor above to continue.`);
-        else {
-          setError("");
-          setDoctorId((current) => (list.some((d) => d.id === current) ? current : ""));
-          // Opened by full id: the patient is open, so show the doctor's whole list again.
-          setSearch((s) => (FULL_ID.test(s.trim().toLowerCase()) ? "" : s));
-        }
-      })
-      .catch((e) => live && setError(`Couldn't load the patient's doctors: ${e.message}`));
-    return () => {
-      live = false;
-    };
-  }, [mode, patientId]);
-
   function switchMode(next) {
     setMode(next);
     setPatientId("");
     setSearch("");
   }
 
-  const doctor = doctors.find((d) => d.id === doctorId);
-  // Only the list that belongs to the doctor chosen now: while the new doctor's
-  // list loads (or if it fails), the previous doctor's patients never show.
-  const owner = mode === "doctor" ? doctorId : "";
-  const patients = patientList.doctorId === owner ? patientList.list : [];
-  const listLoading = patientList.doctorId !== owner;
-  const patientDoctors = seenBy && seenBy.patientId === patientId ? seenBy.list : [];
-  const others = doctors.filter((d) => !patientDoctors.some((s) => s.id === d.id));
+  const patients = patientList || [];
+  const listLoading = patientList === null;
   return (
     <div className="app">
       <header className="topbar">
@@ -128,55 +86,17 @@ export default function App() {
       </header>
 
       <div className="pickers card">
-        {mode === "doctor" && (
-          <label>
-            Doctor
-            <select
-              value={doctorId}
-              onChange={(e) => {
-                const id = e.target.value;
-                setDoctorId(id);
-                setSearch(""); // the new doctor's whole list, not filtered by an old search
-                if (!patientDoctors.length) setError(""); // a patient with no doctor: keep them, any doctor may open
-                else if (!patientDoctors.some((d) => d.id === id)) setPatientId(""); // another doctor's list: start over
-              }}
-            >
-              <option value="">Choose a doctor…</option>
-              {patientDoctors.length > 0 && (
-                <optgroup label={`Saw patient #${patientId.slice(0, 8)}`}>
-                  {patientDoctors.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      Dr. {d.name || d.id.slice(0, 8)} · {d.visits} visits with this patient · last {d.last_visit}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              <optgroup label={patientDoctors.length ? "All other doctors" : "All doctors"}>
-                {others.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    Dr. {d.name}
-                    {d.specialization ? ` (${d.specialization})` : ""} · {d.patients} patients
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-          </label>
-        )}
         <label className="grow">
           {mode === "doctor" ? "Patient to ask about" : "View as patient"}
           <select value={patientId} onChange={(e) => setPatientId(e.target.value)} disabled={!patients.length && !patientId}>
             <option value="">
-              {listLoading
-                ? "Loading patients…"
-                : doctor && !patients.length
-                  ? `No patients listed for Dr. ${doctor.name} (the clinic API lists 2+ visits only)`
-                  : `Choose a patient… (${patients.length})`}
+              {listLoading ? "Loading patients…" : `Choose a patient… (${patients.length})`}
             </option>
             {patientId && !patients.some((p) => p.id === patientId) && (
               <option value={patientId}>#{patientId.slice(0, 8)} · found by id</option>
             )}
             {patients.length > 0 && (
-              <optgroup label={doctor ? `Seen by Dr. ${doctor.name} (${patients.length})` : `Patients (${patients.length})`}>
+              <optgroup label={`Patients (${patients.length})`}>
                 {patients.map((p) => (
                   <option key={p.id} value={p.id}>
                     {patientLabel(p)}
@@ -192,16 +112,12 @@ export default function App() {
         </label>
       </div>
       {error && <p className="error pad">{error}</p>}
-      {mode === "doctor" && doctor && (
-        <ReviewQueue doctor={doctor} version={version} current={patientId} onOpen={setPatientId} />
-      )}
+      {mode === "doctor" && <ReviewQueue version={version} current={patientId} onOpen={setPatientId} />}
 
-      {!patientId || (mode === "doctor" && !doctor) ? (
+      {!patientId ? (
         <p className="muted center">
           {mode === "doctor"
-            ? patientId
-              ? `Choose a doctor above (the doctors who saw patient #${patientId.slice(0, 8)} are listed first) to chat or generate a plan.`
-              : "Pick a doctor then a patient, or paste a full patient id and then choose the doctor."
+            ? "Paste the full patient id (or pick a patient) to chat or generate a plan."
             : "Pick a patient to see the plan their doctor approved."}
         </p>
       ) : mode === "patient" ? (
@@ -210,32 +126,32 @@ export default function App() {
         // The plan covers the page; the chat is a button fixed at the bottom right.
         <div className="doctor-page">
           {/* key: a new panel per patient, so a late reply for the previous patient can't land here */}
-          <AgentPanel key={`${doctorId}-${patientId}`} patientId={patientId} doctor={doctor} doctors={doctors} version={version} onChanged={bump} />
+          <AgentPanel key={patientId} patientId={patientId} version={version} onChanged={bump} />
           <details className="record">
             <summary>Patient record (what the agent sees)</summary>
             <ContextPanel key={patientId} patientId={patientId} />
           </details>
-          <ChatWidget key={`${doctorId}-${patientId}`} patientId={patientId} doctor={doctor} onReply={bump} />
+          <ChatWidget key={patientId} patientId={patientId} onReply={bump} />
         </div>
       )}
     </div>
   );
 }
 
-// Drafts this doctor generated that are waiting for review, oldest first.
-function ReviewQueue({ doctor, version, current, onOpen }) {
+// Drafts waiting for review, every patient's, oldest first (the portal: no doctor is chosen).
+function ReviewQueue({ version, current, onOpen }) {
   const [items, setItems] = useState([]);
 
   useEffect(() => {
-    api("GET", `/review-queue?doctor_id=${doctor.id}`)
+    api("GET", "/review-queue")
       .then(setItems)
       .catch(() => setItems([]));
-  }, [doctor.id, version]);
+  }, [version]);
 
   if (!items.length) return null;
   return (
     <div className="card queue">
-      <strong className="small">Waiting for your review ({items.length})</strong>
+      <strong className="small">Drafts waiting for review ({items.length})</strong>
       <div className="queue-items">
         {items.map((q) => (
           <button key={q.proposal_id} className={`queue-item ${q.patient_id === current ? "on" : ""}`}
@@ -259,13 +175,13 @@ function chatWhen(iso) {
 
 // The doctor chat as a small button fixed at the bottom right. Closing only
 // hides the window: the chat stays mounted, so its messages, and an answer
-// still on its way, are kept until the patient or doctor changes.
-function ChatWidget({ patientId, doctor, onReply }) {
+// still on its way, are kept until the patient changes.
+function ChatWidget({ patientId, onReply }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <div className={`chat-window ${open ? "open" : ""}`} aria-hidden={!open}>
-        <Chat patientId={patientId} doctor={doctor} onReply={onReply} onClose={() => setOpen(false)} />
+        <Chat patientId={patientId} onReply={onReply} onClose={() => setOpen(false)} />
       </div>
       {!open && (
         <button type="button" className="chat-fab" onClick={() => setOpen(true)} title="Ask the AI about this patient">
@@ -276,18 +192,18 @@ function ChatWidget({ patientId, doctor, onReply }) {
   );
 }
 
-function Chat({ patientId, doctor, onReply, onClose }) {
+function Chat({ patientId, onReply, onClose }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   // Fix 18a: the chat on screen (null: the one used last, as the server decides),
-  // this doctor's chats with this patient, and whether that list is open.
+  // this patient's chats (shared by every doctor), and whether that list is open.
   const [threadId, setThreadId] = useState(null);
   const [chats, setChats] = useState([]);
   const [showChats, setShowChats] = useState(false);
   const [chatError, setChatError] = useState("");
   const endRef = useRef(null);
-  const who = { patient_id: patientId, doctor_id: doctor.id };
+  const who = { patient_id: patientId };
 
   function loadChats() {
     return api("GET", `/chats?${new URLSearchParams(who)}`)
@@ -311,7 +227,7 @@ function Chat({ patientId, doctor, onReply, onClose }) {
   useEffect(() => {
     loadHistory(null);
     loadChats().then((list) => setThreadId(list[0]?.thread_id ?? null));
-  }, [patientId, doctor.id]);
+  }, [patientId]);
 
   async function newChat() {
     setChatError("");
@@ -370,7 +286,7 @@ function Chat({ patientId, doctor, onReply, onClose }) {
   return (
     <section className="chat card">
       <div className="chat-head small muted">
-        <span>Dr. {doctor.name} asking about patient #{patientId.slice(0, 8)}</span>
+        <span>Asking about patient #{patientId.slice(0, 8)}</span>
         <span className="chat-actions">
           <button type="button" className="link" disabled={busy || chats.length === 0}
                   onClick={() => setShowChats((s) => !s)}>

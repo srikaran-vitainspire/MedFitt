@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import select
 
 from store import plans
-from store.models import Assessment, Exercise, PlanProposal, SafetyRule
+from store.models import PORTAL, Assessment, Exercise, PlanProposal, SafetyRule
 
 
 def an_avoid(db):
@@ -73,18 +73,20 @@ def test_catalog_marks_verdicts_for_the_patient(db):
     assert set(high_bp.values()) == {"unreviewed", "not advised"} and high_bp["wall_sit"] == "not advised"
 
 
-def test_queue_holds_this_doctors_pending_drafts_oldest_first(db):
+def test_queue_holds_every_pending_draft_oldest_first(db):
+    """The portal (2026-12-09): no doctor is chosen, so every patient's pending draft is listed."""
     for i, doctor in enumerate(("d1", "d2", "d1")):
         a = Assessment(id=f"a{i}", patient_id=f"p{i}", doctor_id=doctor, codes=["none"], severity="mild",
-                       ai_status="ok")
+                       ai_status="ok", age=50 + i, sex="FEMALE")
         db.add(a)
         db.add(PlanProposal(patient_id=f"p{i}", assessment_id=a.id, kind="starter", source="ai", instructions="x",
                             exercises=[], reason="", conditions=["none"]))
         db.flush()
-    queue = plans.review_queue(db, "d1")
-    assert [q["patient_id"] for q in queue] == ["p0", "p2"]
+    queue = plans.review_queue(db)
+    assert [q["patient_id"] for q in queue] == ["p0", "p1", "p2"]
+    assert (queue[0]["age"], queue[0]["sex"]) == (50, "FEMALE")  # from the assessment: no patient-service call
     db.scalars(select(PlanProposal).where(PlanProposal.patient_id == "p0")).one().status = "approved"
-    assert [q["patient_id"] for q in plans.review_queue(db, "d1")] == ["p2"]
+    assert [q["patient_id"] for q in plans.review_queue(db)] == ["p1", "p2"]
 
 
 def test_review_summary_counts_what_doctors_changed(db):
@@ -130,3 +132,46 @@ def test_the_api_passes_the_doctors_days_a_week():
 def test_no_days_from_the_api_means_the_default(db):
     out = plans.doctor_exercises(db, [{"activity_type": "sit_to_stand", "sets": 2, "amount": 5, "days_per_week": None}])
     assert out[0]["days_per_week"] == 3
+
+
+# ── The portal (2026-12-09): no doctor chosen; the reviewer may type a name ──
+
+def _pending_draft(db, patient="p1"):
+    p = PlanProposal(patient_id=patient, kind="starter", source="ai", instructions="Daily.", exercises=[],
+                     reason="", conditions=["none"])
+    db.add(p)
+    db.flush()
+    return p
+
+
+def test_approve_keeps_the_typed_name_on_the_draft_and_the_plan(db):
+    p = _pending_draft(db)
+    plan = plans.approve(db, p, PORTAL, None, None, None, reviewer_name="Dr. Rao")
+    assert plan.doctor_id == PORTAL and plan.reviewer_name == "Dr. Rao"
+    assert p.reviewed_by == PORTAL and p.reviewer_name == "Dr. Rao"
+    assert plans.plan_dict(plan)["reviewer_name"] == "Dr. Rao"
+
+
+def test_approve_and_reject_without_a_name(db):
+    plan = plans.approve(db, _pending_draft(db), PORTAL, None, None, None)
+    assert plan.reviewer_name is None
+    rejected = _pending_draft(db, "p2")
+    plans.reject(rejected, PORTAL, "Not now")
+    assert rejected.status == "rejected" and rejected.reviewer_name is None and rejected.review_note == "Not now"
+
+
+def test_reject_keeps_the_typed_name(db):
+    p = _pending_draft(db)
+    plans.reject(p, PORTAL, "Needs a BP reading first", reviewer_name="Dr. Mehta")
+    assert p.reviewed_by == PORTAL and p.reviewer_name == "Dr. Mehta"
+
+
+def test_a_cross_out_by_the_portal_has_no_doctor_name_to_look_up(monkeypatch):
+    from agent import draft
+
+    def no_lookup(_):
+        raise AssertionError("the portal has no doctor to look up")
+
+    monkeypatch.setattr(draft.clinic, "doctor_name", no_lookup)
+    out = draft.with_doctor_names({"skin_fungal": {"by": PORTAL, "at": "2026-12-09", "note": None}})
+    assert out["skin_fungal"]["by_name"] is None

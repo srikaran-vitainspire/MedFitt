@@ -39,7 +39,7 @@ from store import crossed as crossed_store
 from store import main_condition as main_store
 from store import plans as plan_store
 from store.db import session
-from store.models import AskQuestion, Condition, Exercise, PlanProposal
+from store.models import PORTAL, AskQuestion, Condition, Exercise, PlanProposal
 
 log = logging.getLogger("agent.draft")
 
@@ -740,6 +740,9 @@ def with_doctor_names(crossed: dict[str, dict]) -> dict[str, dict]:
     """Each crossed-out condition with the name of the doctor who crossed it out ("Dr X"), for the draft."""
     out = {}
     for code, x in crossed.items():
+        if x["by"] == PORTAL:  # the portal (2026-12-09): no doctor chosen, so no name to look up
+            out[code] = {**x, "by_name": None}
+            continue
         try:
             name = clinic.doctor_name(x["by"])
         except Exception:  # the patient service may be down: the line just says "a doctor"

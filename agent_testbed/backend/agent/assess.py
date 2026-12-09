@@ -387,6 +387,7 @@ def run_assessment(patient_id: str, doctor_id: str, today: date | None = None,
     with session() as db:
         saved = Assessment(
             patient_id=patient_id, doctor_id=doctor_id, codes=result["codes"], conditions=result["conditions"],
+            age=context["patient"].get("age"), sex=context["patient"].get("sex"),
             severity=result["severity"], severe_reasons=result["severe_reasons"],
             problem=shown.get("problem", ""), body_area=(ai or {}).get("body_area", ""),
             concerns=[*result["concerns"], *shown.get("concerns", []),

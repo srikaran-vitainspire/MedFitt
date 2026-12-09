@@ -197,3 +197,20 @@ details summary { cursor: pointer; margin: 6px 0; }
   .chat-window { right: 8px; bottom: 8px; width: calc(100vw - 16px); height: calc(100vh - 16px); }
   .chat-fab { right: 12px; bottom: 12px; }
 }
+
+/* Patient: report a problem with an exercise; doctor: the reported problems (2026-12-09) */
+.issue-link { align-self: flex-start; margin-top: 8px; font-size: 15px; color: var(--warn) !important; text-decoration: underline; }
+.issue-form { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.issue-form textarea { width: 100%; box-sizing: border-box; font-size: 17px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.issue-actions { display: flex; align-items: center; gap: 12px; }
+.issue-send { font-size: 17px; font-weight: 600; padding: 10px 16px; border-radius: 10px; cursor: pointer;
+              border: 2px solid var(--warn); background: var(--warn); color: #fff; }
+.issue-send:disabled { opacity: 0.6; cursor: default; }
+.issue-sent { margin: 8px 0 0; font-size: 15px; color: var(--warn); background: #fff4e0; border-radius: 8px; padding: 6px 10px; }
+.plan-issues { margin-top: 12px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; background: #fff8ec; }
+.plan-issues .row-item { margin-top: 4px; }
+.plan-issues.all-resolved { border-color: var(--line); background: #f6f8fa; }
+.issue-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.issue-row.resolved { opacity: 0.65; }
+.issue-sent.resolved { color: var(--good); background: #f3faf5; }
+.plan-editor { margin-top: 8px; }

@@ -9,14 +9,15 @@ server runs on UTC and the patients are in India.
 """
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from store.models import Exercise, ExerciseLog, Plan
+from store.models import Exercise, ExerciseIssue, ExerciseLog, Plan
 
 WINDOW_DAYS = 7  # the days the patient can see and tick: today and the 6 before
+ISSUE_LENGTH = 500  # characters a reported problem may have
 
 
 class ProgressError(ValueError):
@@ -91,3 +92,40 @@ def set_done(db: Session, plan: Plan, activity_type: str, day: date, today: date
         log.done = done
     db.flush()
     return log
+
+
+# ── Problems the patient reports with an exercise (2026-12-09) ──────────────
+
+def report_issue(db: Session, plan: Plan, activity_type: str, note: str, today: date) -> ExerciseIssue:
+    """The patient reports a problem with one exercise of their latest plan, dated today (their date)."""
+    item = next((x for x in plan.exercises if x["activity_type"] == activity_type), None)
+    if item is None:
+        raise ProgressError("This exercise isn't in your plan.")
+    note = " ".join(note.split())
+    if not note:
+        raise ProgressError("Please write what the problem is.")
+    if len(note) > ISSUE_LENGTH:
+        raise ProgressError(f"Please keep it under {ISSUE_LENGTH} characters.")
+    issue = ExerciseIssue(patient_id=plan.patient_id, plan_id=plan.id, activity_type=activity_type,
+                          exercise_name=item.get("name") or activity_type, day=today.isoformat(), note=note)
+    db.add(issue)
+    db.flush()
+    return issue
+
+
+def issues(db: Session, patient_id: str) -> list[dict]:
+    """Every problem the patient reported, newest first, on any of their plans."""
+    rows = db.scalars(select(ExerciseIssue).where(ExerciseIssue.patient_id == patient_id)
+                      .order_by(ExerciseIssue.created_at.desc())).all()
+    return [{"id": r.id, "plan_id": r.plan_id, "activity_type": r.activity_type, "exercise": r.exercise_name,
+             "day": r.day, "note": r.note, "reported_at": r.created_at.isoformat(),
+             "resolved_on": r.resolved_at.date().isoformat() if r.resolved_at else None} for r in rows]
+
+
+def set_resolved(db: Session, patient_id: str, issue_id: str, resolved: bool) -> None:
+    """The doctor marks a reported problem resolved, or open again."""
+    issue = db.get(ExerciseIssue, issue_id)
+    if issue is None or issue.patient_id != patient_id:
+        raise ProgressError("Problem not found for this patient.")
+    issue.resolved_at = datetime.now(timezone.utc) if resolved else None
+    db.flush()

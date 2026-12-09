@@ -8,6 +8,9 @@ import { api } from "./api.js";
 // Progress (2026-12-09): a big "Done" button per exercise for the chosen day
 // (today unless they pick another of the last 7 days), a 7-day strip, and per
 // exercise "this week: 3 of 5 days".
+//
+// Problems (2026-12-09): under each exercise a small "Report a problem" link;
+// the note goes to the doctor (Doctor tab) with the date and the exercise.
 
 // The phone's own date as YYYY-MM-DD (not UTC: patients are in India).
 const localDay = (d = new Date()) => d.toLocaleDateString("en-CA");
@@ -22,13 +25,20 @@ export default function PatientPlan({ patientId }) {
   const [day, setDay] = useState(localDay());
   const [saving, setSaving] = useState("");
   const [error, setError] = useState("");
+  // Problems reported with an exercise: the list, the exercise whose form is open, and its text.
+  const [issues, setIssues] = useState([]);
+  const [reportFor, setReportFor] = useState("");
+  const [issueText, setIssueText] = useState("");
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     const today = localDay();
     api("GET", `/patients/${patientId}/plan`)
       .then((out) => {
         setPlan(out.plan);
-        if (out.plan) return api("GET", `/patients/${patientId}/progress?today=${today}`).then((p) => setProgress(p.progress));
+        if (!out.plan) return;
+        api("GET", `/patients/${patientId}/issues`).then((i) => setIssues(i.issues)).catch(() => {});
+        return api("GET", `/patients/${patientId}/progress?today=${today}`).then((p) => setProgress(p.progress));
       })
       .catch((e) => setError(e.message));
   }, [patientId]);
@@ -55,6 +65,29 @@ export default function PatientPlan({ patientId }) {
       setError(e.message);
     } finally {
       setSaving("");
+    }
+  }
+
+  function openReport(kind) {
+    setReportFor(kind);
+    setIssueText("");
+    setError("");
+  }
+
+  async function sendIssue(kind) {
+    setSending(true);
+    setError("");
+    try {
+      const out = await api("POST", `/patients/${patientId}/issues`, {
+        plan_id: plan.id, activity_type: kind, note: issueText, today: localDay(),
+      });
+      setIssues(out.issues);
+      setReportFor("");
+      setIssueText("");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSending(false);
     }
   }
 
@@ -107,6 +140,7 @@ export default function PatientPlan({ patientId }) {
       {plan.exercises.map((e, i) => {
         const done = doneToday.includes(e.activity_type);
         const week = weekOf(e.activity_type);
+        const reported = issues.filter((x) => x.plan_id === plan.id && x.activity_type === e.activity_type);
         return (
           <section key={i} className={`ex-card ${done ? "done" : ""}`}>
             <h2>
@@ -138,6 +172,32 @@ export default function PatientPlan({ patientId }) {
                   </span>
                 )}
               </div>
+            )}
+            {reported.map((x) => (
+              <p key={x.id} className={`issue-sent ${x.resolved_on ? "resolved" : ""}`}>
+                Sent to your doctor on {x.day}: {x.note}
+                {x.resolved_on && <strong> · ✓ Your doctor marked this resolved</strong>}
+              </p>
+            ))}
+            {reportFor === e.activity_type ? (
+              <div className="issue-form">
+                <textarea rows={3} maxLength={500} value={issueText} autoFocus
+                          onChange={(ev) => setIssueText(ev.target.value)}
+                          placeholder="What is the problem? e.g. pain in the knee, too hard, dizzy" />
+                <div className="issue-actions">
+                  <button type="button" className="issue-send" disabled={sending || !issueText.trim()}
+                          onClick={() => sendIssue(e.activity_type)}>
+                    {sending ? "Sending…" : "Send to my doctor"}
+                  </button>
+                  <button type="button" className="link" onClick={() => setReportFor("")} disabled={sending}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="link issue-link" onClick={() => openReport(e.activity_type)}>
+                Report a problem
+              </button>
             )}
           </section>
         );

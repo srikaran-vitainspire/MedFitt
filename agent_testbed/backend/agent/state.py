@@ -7,9 +7,8 @@ class AgentState(TypedDict, total=False):
     # ── Conversation ─────────────────────────────────────────────
     messages: Annotated[list, add_messages]   # chat history; the last AI message is the reply
 
-    # ── Who is asking, about whom ────────────────────────────────
+    # ── About whom (the portal, 2026-12-09: no doctor is chosen) ─
     patient_id: str                           # clinic patient.id
-    doctor_id: str                            # the doctor asking (clinic user.id)
 
     # ── What the agent knows (filled by load_context, no AI) ────
     context: dict                             # clinic.patient_context(patient_id), see FEATURES.txt

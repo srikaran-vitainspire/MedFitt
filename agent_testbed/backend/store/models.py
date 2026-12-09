@@ -22,6 +22,13 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+# The portal (2026-12-09): there is no doctor selection. Any doctor enters a
+# patient ID and gets the same screen, so the doctor columns below (doctor_id,
+# by_doctor, reviewed_by, closed_by) hold this value for everything done there.
+# Older rows keep the clinic doctor IDs they were saved with.
+PORTAL = "portal"
+
+
 # ── Reference data (data/*.csv merged with the reference DB, see store/seed.py) ─
 # Rebuilt on every start, so nothing else may point at these rows by foreign key.
 
@@ -196,6 +203,10 @@ class Assessment(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     patient_id: Mapped[str] = mapped_column(String(36), index=True)
     doctor_id: Mapped[str] = mapped_column(String(36))  # who asked for it
+    # The patient's age and sex when assessed (2026-12-09), so the review queue shows
+    # them without calling the patient service for every patient in it.
+    age: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sex: Mapped[str | None] = mapped_column(String(16), nullable=True)
     codes: Mapped[list] = mapped_column(JSON, default=list)  # final condition codes
     conditions: Mapped[list] = mapped_column(JSON, default=list)  # [{code, name, bucket, found_by, complaint_only, evidence}]
     severity: Mapped[str] = mapped_column(String(16))  # mild | moderate | severe
@@ -304,6 +315,8 @@ class Plan(Base):
     # Fix 17 F: conditions crossed out when it was approved [{code, by, at}]
     crossed_out: Mapped[list | None] = mapped_column(JSON, nullable=True)
     proposal_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # The portal (2026-12-09): the name the approving doctor typed, if any (no login, so not checked)
+    reviewer_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
@@ -334,7 +347,9 @@ class PlanProposal(Base):
     patient_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     based_on_plan_id: Mapped[str | None] = mapped_column(ForeignKey("plans.id"), nullable=True)
     approved_plan_id: Mapped[str | None] = mapped_column(ForeignKey("plans.id"), nullable=True)
-    reviewed_by: Mapped[str | None] = mapped_column(String(36), nullable=True)  # doctor id
+    reviewed_by: Mapped[str | None] = mapped_column(String(36), nullable=True)  # doctor id, or PORTAL
+    # The portal (2026-12-09): the name the reviewing doctor typed, if any (no login, so not checked)
+    reviewer_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     # "Ask before approving" (fix 11, 2026-11-20): the fixed questions for this
     # patient (data/ask_before_approving.csv) and the rules' own items.
@@ -357,3 +372,39 @@ class ExerciseLog(Base):
     day: Mapped[str] = mapped_column(String(10))  # YYYY-MM-DD, the patient's own date
     done: Mapped[bool] = mapped_column(Boolean, default=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class ExerciseIssue(Base):
+    """A problem the patient reported with one exercise of their approved plan
+    (2026-12-09), e.g. "knee pain after 5 repetitions". Shown to the doctor
+    with the date, the exercise and the note; kept when the plan changes.
+    store.progress"""
+    __tablename__ = "exercise_issues"
+    __table_args__ = (Index("ix_exercise_issues_patient", "patient_id", "created_at"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    patient_id: Mapped[str] = mapped_column(String(36))
+    plan_id: Mapped[str] = mapped_column(ForeignKey("plans.id"))
+    activity_type: Mapped[str] = mapped_column(String(64))
+    exercise_name: Mapped[str] = mapped_column(String(128))  # as in the plan, so it still reads right later
+    day: Mapped[str] = mapped_column(String(10))  # YYYY-MM-DD, the patient's own date
+    note: Mapped[str] = mapped_column(Text)
+    # The doctor marked it resolved (None: still open); they can undo it.
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class PlanEdit(Base):
+    """A doctor changed the patient's current plan in place (2026-12-09): the
+    plan keeps its id, so the patient's ticks carry on. Each edit keeps what
+    the plan was before and after, and what changed. store.plans.edit_plan"""
+    __tablename__ = "plan_edits"
+    __table_args__ = (Index("ix_plan_edits_plan", "plan_id", "created_at"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    plan_id: Mapped[str] = mapped_column(ForeignKey("plans.id"))
+    patient_id: Mapped[str] = mapped_column(String(36))
+    before: Mapped[dict] = mapped_column(JSON)  # {instructions, exercises}
+    after: Mapped[dict] = mapped_column(JSON)  # {instructions, exercises}
+    changes: Mapped[list] = mapped_column(JSON, default=list)  # [{activity_type, name, from, to, note}]
+    by: Mapped[str] = mapped_column(String(36))  # PORTAL
+    reviewer_name: Mapped[str | None] = mapped_column(String(100), nullable=True)  # typed, not checked
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

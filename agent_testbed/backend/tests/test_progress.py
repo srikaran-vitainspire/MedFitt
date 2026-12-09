@@ -86,3 +86,80 @@ def test_patient_today_within_a_day_of_the_server():
     assert progress.patient_today("2026-12-12", server) == server
     assert progress.patient_today("not a date", server) == server
     assert progress.patient_today(None, server) == server
+
+
+# ── Problems the patient reports with an exercise (2026-12-09) ──────────────
+
+def test_a_reported_problem_has_date_exercise_and_note(db):
+    plan = plan_given(db)
+    progress.report_issue(db, plan, "wall_pushup", "  Pain in the right shoulder\nafter 3 push-ups ", TODAY)
+    [issue] = progress.issues(db, "p1")
+    assert (issue["day"], issue["exercise"], issue["note"]) == ("2026-12-09", "Wall Push-up",
+                                                              "Pain in the right shoulder after 3 push-ups")
+    assert issue["plan_id"] == plan.id and issue["activity_type"] == "wall_pushup"
+
+
+def test_problems_are_newest_first_and_only_this_patients(db):
+    plan = plan_given(db)
+    other = plan_given(db, patient="p2")
+    first = progress.report_issue(db, plan, "walk", "Breathless", TODAY)
+    first.created_at = datetime(2026, 12, 8, tzinfo=timezone.utc)
+    progress.report_issue(db, plan, "wall_pushup", "Wrist hurts", TODAY)
+    progress.report_issue(db, other, "walk", "Someone else", TODAY)
+    db.flush()
+    assert [i["note"] for i in progress.issues(db, "p1")] == ["Wrist hurts", "Breathless"]
+
+
+def test_problems_stay_when_the_plan_changes(db):
+    old = plan_given(db)
+    progress.report_issue(db, old, "walk", "Knee pain", TODAY)
+    plan_given(db, on=TODAY)  # a new plan approved
+    assert [i["note"] for i in progress.issues(db, "p1")] == ["Knee pain"]
+
+
+@pytest.mark.parametrize("kind, note, message", [
+    ("running", "Too hard", "isn't in your plan"),
+    ("walk", "   ", "write what the problem is"),
+    ("walk", "x" * (progress.ISSUE_LENGTH + 1), "under"),
+])
+def test_a_problem_that_cant_be_saved(db, kind, note, message):
+    with pytest.raises(progress.ProgressError, match=message):
+        progress.report_issue(db, plan_given(db), kind, note, TODAY)
+
+
+def test_the_doctor_marks_a_problem_resolved_and_can_undo_it(db):
+    plan = plan_given(db)
+    issue = progress.report_issue(db, plan, "walk", "Knee pain", TODAY)
+    assert progress.issues(db, "p1")[0]["resolved_on"] is None
+    progress.set_resolved(db, "p1", issue.id, True)
+    assert progress.issues(db, "p1")[0]["resolved_on"] is not None
+    progress.set_resolved(db, "p1", issue.id, False)
+    assert progress.issues(db, "p1")[0]["resolved_on"] is None
+
+
+def test_another_patients_problem_cant_be_resolved(db):
+    issue = progress.report_issue(db, plan_given(db), "walk", "Knee pain", TODAY)
+    with pytest.raises(progress.ProgressError):
+        progress.set_resolved(db, "p2", issue.id, True)
+
+
+# ── The doctor edits the current plan in place (2026-12-09) ─────────────────
+
+def test_editing_the_plan_keeps_its_id_and_the_ticks(db):
+    plan = plan_given(db)
+    progress.set_done(db, plan, "walk", TODAY, TODAY, True)
+    new = plans.doctor_exercises(db, [{"activity_type": "walk", "sets": 1, "amount": 15, "notes": "", "days_per_week": 5},
+                                      {"activity_type": "calf_raise", "sets": 2, "amount": 8, "notes": ""}])
+    edit = plans.edit_plan(db, plan, "Twice a day.", new, "portal", "Dr. Rao")
+    assert plans.latest_plan(db, "p1").id == plan.id
+    assert [e["activity_type"] for e in plan.exercises] == ["walk", "calf_raise"] and plan.instructions == "Twice a day."
+    assert {c["note"] for c in edit.changes} == {"Dose changed", "Added", "Removed"}
+    assert [e["activity_type"] for e in edit.before["exercises"]] == ["walk", "wall_pushup"]
+    assert progress.progress(db, plan, TODAY)["days"][-1]["done"] == ["walk"]  # the tick carried on
+    assert plans.last_edit(db, plan)["by"] == "Dr. Rao"
+
+
+def test_saving_an_unchanged_plan_records_nothing(db):
+    plan = plan_given(db)
+    assert plans.edit_plan(db, plan, plan.instructions, plan.exercises, "portal") is None
+    assert plans.last_edit(db, plan) is None

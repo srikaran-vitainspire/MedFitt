@@ -32,7 +32,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from store import cards as condition_cards
-from store.models import Assessment, Condition, Exercise, Plan, PlanProposal, ReadingRule, SafetyRule, TimeWindow
+from store.models import (Assessment, Condition, Exercise, Plan, PlanEdit, PlanProposal, ReadingRule, SafetyRule,
+                          TimeWindow)
 
 # PROVISIONAL thresholds so we can build; the doctor confirms or replaces them.
 OLDER_AGE = 60         # at or above: high-impact and floor exercises left out, doses one step lower
@@ -83,7 +84,8 @@ def pending_proposal(db: Session, patient_id: str) -> PlanProposal | None:
 def plan_dict(p: Plan | None) -> dict | None:
     if p is None:
         return None
-    return {"id": p.id, "doctor_id": p.doctor_id, "instructions": p.instructions, "exercises": p.exercises,
+    return {"id": p.id, "doctor_id": p.doctor_id, "reviewer_name": p.reviewer_name,
+            "instructions": p.instructions, "exercises": p.exercises,
             "conditions": p.conditions, "given_on": p.created_at.date().isoformat(),
             "minutes_per_week": minutes_per_week(p.exercises)}
 
@@ -812,14 +814,15 @@ def doctor_warnings(db: Session, exercises: list[dict], codes: list[str],
     return out
 
 
-def review_queue(db: Session, doctor_id: str) -> list[dict]:
-    """Drafts waiting for review that this doctor generated, oldest first."""
+def review_queue(db: Session) -> list[dict]:
+    """Drafts waiting for review, every patient's, oldest first. The portal
+    (2026-12-09): no doctor is chosen, so any doctor may review any draft."""
     rows = db.execute(select(PlanProposal, Assessment)
                       .join(Assessment, PlanProposal.assessment_id == Assessment.id)
-                      .where(PlanProposal.status == "pending", Assessment.doctor_id == doctor_id)
+                      .where(PlanProposal.status == "pending")
                       .order_by(PlanProposal.created_at)).all()
     return [{"proposal_id": p.id, "patient_id": p.patient_id, "kind": p.kind, "source": p.source,
-             "severity": a.severity, "problem": a.problem, "requested_at": p.created_at.isoformat(timespec="minutes")}
+             "severity": a.severity, "problem": a.problem, "age": a.age, "sex": a.sex, "requested_at": p.created_at.isoformat(timespec="minutes")}
             for p, a in rows]
 
 
@@ -920,24 +923,55 @@ def condition_buttons(db: Session, codes: list[str], names: dict[str, str], cros
 # ── Doctor review ───────────────────────────────────────────────────────────
 
 def approve(db: Session, proposal: PlanProposal, doctor_id: str, instructions: str | None,
-            exercises: list[dict] | None, note: str | None, crossed_out: list[dict] | None = None) -> Plan:
-    """`crossed_out`: the conditions crossed out when it was approved (fix 17 F), kept with the plan."""
-    plan = Plan(patient_id=proposal.patient_id, doctor_id=doctor_id,
+            exercises: list[dict] | None, note: str | None, crossed_out: list[dict] | None = None,
+            reviewer_name: str | None = None) -> Plan:
+    """`crossed_out`: the conditions crossed out when it was approved (fix 17 F), kept with the plan.
+    `reviewer_name`: the name the doctor typed, if any (the portal, 2026-12-09)."""
+    plan = Plan(patient_id=proposal.patient_id, doctor_id=doctor_id, reviewer_name=reviewer_name,
                 instructions=instructions or proposal.instructions,
                 exercises=proposal.exercises if exercises is None else exercises,
                 conditions=proposal.conditions, crossed_out=crossed_out or [], proposal_id=proposal.id)
     db.add(plan)
     db.flush()
     proposal.status, proposal.approved_plan_id = "approved", plan.id
-    _reviewed(proposal, doctor_id, note)
+    _reviewed(proposal, doctor_id, note, reviewer_name)
     return plan
 
 
-def reject(proposal: PlanProposal, doctor_id: str, note: str) -> None:
+def reject(proposal: PlanProposal, doctor_id: str, note: str, reviewer_name: str | None = None) -> None:
     proposal.status = "rejected"
-    _reviewed(proposal, doctor_id, note)
+    _reviewed(proposal, doctor_id, note, reviewer_name)
 
 
-def _reviewed(proposal: PlanProposal, doctor_id: str, note: str | None) -> None:
-    proposal.reviewed_by, proposal.review_note = doctor_id, note
+def _reviewed(proposal: PlanProposal, doctor_id: str, note: str | None, reviewer_name: str | None = None) -> None:
+    proposal.reviewed_by, proposal.review_note, proposal.reviewer_name = doctor_id, note, reviewer_name
     proposal.reviewed_at = datetime.now(timezone.utc)
+
+
+
+# ── Editing the current plan (2026-12-09) ───────────────────────────────────
+
+def edit_plan(db: Session, plan: Plan, instructions: str, exercises: list[dict], by: str,
+              reviewer_name: str | None = None) -> PlanEdit | None:
+    """A doctor changes the current plan in place: same plan id, so the
+    patient's ticks carry on. `exercises` comes from doctor_exercises(). The
+    old and new versions are kept in plan_edits. None if nothing changed."""
+    before = {"instructions": plan.instructions, "exercises": plan.exercises}
+    after = {"instructions": instructions, "exercises": exercises}
+    if before == after:
+        return None
+    edit = PlanEdit(plan_id=plan.id, patient_id=plan.patient_id, before=before, after=after,
+                    changes=exercise_changes(plan.exercises, exercises), by=by, reviewer_name=reviewer_name)
+    plan.instructions, plan.exercises = instructions, exercises
+    db.add(edit)
+    db.flush()
+    return edit
+
+
+def last_edit(db: Session, plan: Plan | None) -> dict | None:
+    """When the plan was last edited and by whom (the typed name), for the doctor."""
+    if plan is None:
+        return None
+    e = db.scalars(select(PlanEdit).where(PlanEdit.plan_id == plan.id)
+                   .order_by(PlanEdit.created_at.desc()).limit(1)).first()
+    return {"on": e.created_at.date().isoformat(), "by": e.reviewer_name} if e else None
