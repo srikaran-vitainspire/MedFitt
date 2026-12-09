@@ -122,14 +122,15 @@ def patient_plan(db: Session, p: Plan | None, doctor_name: str | None) -> dict |
         # A plan approved before fix 14 has no days: the exercise's default.
         days = x.get("days_per_week") or (ex.days_per_week if ex else None)
         weekly.append({**x, "days_per_week": days})
-        exercises.append({"name": x.get("name") or (ex.display_name if ex else x.get("activity_type")),
+        exercises.append({"activity_type": x.get("activity_type"), "days_per_week": days,
+                          "name": x.get("name") or (ex.display_name if ex else x.get("activity_type")),
                           "dose": dose_text(x["sets"], x["amount"], x.get("unit") or (ex.amount_unit if ex else ""),
                                             ex.prescription_type if ex else None, per_side),
                           "how_often": days_text(days), "effort": ex.effort if ex else "",
                           "rest_seconds": rest, "steps": list(ex.instructions) if ex else [],
                           "notes": x.get("notes") or ""})
     review_on = (p.created_at + timedelta(days=review_days(db))).date().isoformat()
-    return {"doctor_name": doctor_name, "given_on": p.created_at.date().isoformat(),
+    return {"id": p.id, "doctor_name": doctor_name, "given_on": p.created_at.date().isoformat(),
             "instructions": p.instructions, "exercises": exercises,
             "minutes_per_week": minutes_per_week(weekly), "review_on": review_on}
 

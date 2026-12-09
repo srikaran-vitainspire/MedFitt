@@ -73,8 +73,9 @@ export default function App() {
     if (FULL_ID.test(id)) setPatientId(id);
   }, [search]);
 
-  // Doctor mode: load the chosen patient's doctors, and if the doctor picked
-  // isn't one of them, switch to the one who saw the patient most.
+  // Doctor mode: load the chosen patient's doctors. A doctor already chosen who
+  // saw the patient stays; otherwise none is picked: the user chooses from the
+  // "Saw patient" list, and nothing (chat, Generate) runs until they do.
   useEffect(() => {
     if (mode !== "doctor" || !patientId) return;
     let live = true;
@@ -86,7 +87,7 @@ export default function App() {
         if (!list.length) setError(`No doctor is recorded on patient #${patientId.slice(0, 8)}'s visits: choose any doctor above to continue.`);
         else {
           setError("");
-          setDoctorId((current) => (list.some((d) => d.id === current) ? current : list[0].id));
+          setDoctorId((current) => (list.some((d) => d.id === current) ? current : ""));
           // Opened by full id: the patient is open, so show the doctor's whole list again.
           setSearch((s) => (FULL_ID.test(s.trim().toLowerCase()) ? "" : s));
         }
@@ -198,19 +199,23 @@ export default function App() {
       {!patientId || (mode === "doctor" && !doctor) ? (
         <p className="muted center">
           {mode === "doctor"
-            ? "Pick a doctor then a patient, or paste a full patient id: their doctor is picked for you."
+            ? patientId
+              ? `Choose a doctor above (the doctors who saw patient #${patientId.slice(0, 8)} are listed first) to chat or generate a plan.`
+              : "Pick a doctor then a patient, or paste a full patient id and then choose the doctor."
             : "Pick a patient to see the plan their doctor approved."}
         </p>
       ) : mode === "patient" ? (
         <PatientPlan key={patientId} patientId={patientId} />
       ) : (
-        <div className="workspace">
-          <Chat key={`${doctorId}-${patientId}`} patientId={patientId} doctor={doctor} onReply={bump} />
-          <aside className="side">
-            {/* key: a new panel per patient, so a late reply for the previous patient can't land here */}
-            <AgentPanel key={`${doctorId}-${patientId}`} patientId={patientId} doctor={doctor} doctors={doctors} version={version} onChanged={bump} />
+        // The plan covers the page; the chat is a button fixed at the bottom right.
+        <div className="doctor-page">
+          {/* key: a new panel per patient, so a late reply for the previous patient can't land here */}
+          <AgentPanel key={`${doctorId}-${patientId}`} patientId={patientId} doctor={doctor} doctors={doctors} version={version} onChanged={bump} />
+          <details className="record">
+            <summary>Patient record (what the agent sees)</summary>
             <ContextPanel key={patientId} patientId={patientId} />
-          </aside>
+          </details>
+          <ChatWidget key={`${doctorId}-${patientId}`} patientId={patientId} doctor={doctor} onReply={bump} />
         </div>
       )}
     </div>
@@ -252,7 +257,26 @@ function chatWhen(iso) {
   return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-function Chat({ patientId, doctor, onReply }) {
+// The doctor chat as a small button fixed at the bottom right. Closing only
+// hides the window: the chat stays mounted, so its messages, and an answer
+// still on its way, are kept until the patient or doctor changes.
+function ChatWidget({ patientId, doctor, onReply }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <div className={`chat-window ${open ? "open" : ""}`} aria-hidden={!open}>
+        <Chat patientId={patientId} doctor={doctor} onReply={onReply} onClose={() => setOpen(false)} />
+      </div>
+      {!open && (
+        <button type="button" className="chat-fab" onClick={() => setOpen(true)} title="Ask the AI about this patient">
+          💬 Ask AI
+        </button>
+      )}
+    </>
+  );
+}
+
+function Chat({ patientId, doctor, onReply, onClose }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -312,7 +336,8 @@ function Chat({ patientId, doctor, onReply }) {
   }
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    // "nearest": scroll the messages box only, never the plan page behind the chat.
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, busy]);
 
   async function send(e) {
@@ -355,6 +380,11 @@ function Chat({ patientId, doctor, onReply }) {
           <button type="button" className="link" disabled={busy || messages.length === 0} onClick={newChat}>
             + New chat
           </button>
+          {onClose && (
+            <button type="button" className="link chat-close" onClick={onClose} title="Close the chat" aria-label="Close the chat">
+              ✕
+            </button>
+          )}
         </span>
       </div>
       {showChats && (

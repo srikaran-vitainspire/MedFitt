@@ -87,12 +87,75 @@ export default function AgentPanel({ patientId, doctor, doctors, version, onChan
                 {e.notes && <span className="muted">({e.notes})</span>}
               </div>
             ))}
+            <PlanProgress patientId={patientId} plan={plan} version={version} />
           </>
         ) : (
           <div className="small muted">No approved plan yet.</div>
         )}
       </div>
     </>
+  );
+}
+
+// The patient's progress on the current plan (2026-12-09), read-only: what
+// they ticked on the patient page over the last 7 days.
+const shortDay = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
+
+function PlanProgress({ patientId, plan, version }) {
+  const [progress, setProgress] = useState(undefined);
+
+  useEffect(() => {
+    const today = new Date().toLocaleDateString("en-CA"); // this computer's date, YYYY-MM-DD
+    api("GET", `/patients/${patientId}/progress?today=${today}`)
+      .then((out) => setProgress(out.progress))
+      .catch(() => setProgress(null));
+  }, [patientId, plan.id, version]);
+
+  if (progress === undefined) return <p className="small muted">Loading the patient's progress…</p>;
+  if (!progress) return null;
+  const name = (kind) => plan.exercises.find((e) => e.activity_type === kind)?.name || kind;
+  return (
+    <div className="plan-progress">
+      <div className="row-between">
+        <strong className="small">Patient's progress (last 7 days)</strong>
+        <span className="small muted">
+          {progress.active_days
+            ? `Exercised on ${progress.active_days} day${progress.active_days === 1 ? "" : "s"} since ${progress.started_on} · last on ${progress.last_done}`
+            : "Nothing marked as done yet"}
+        </span>
+      </div>
+      <div className="progress-table">
+        <table className="small">
+          <thead>
+            <tr>
+              <th>Exercise</th>
+              {progress.days.map((d) => (
+                <th key={d.date} className={`day ${d.in_plan ? "" : "before"}`}>{shortDay(d.date)}</th>
+              ))}
+              <th>Done</th>
+            </tr>
+          </thead>
+          <tbody>
+            {progress.week.map((w) => {
+              const target = Math.min(w.target_days, 7);
+              return (
+                <tr key={w.activity_type}>
+                  <td>{name(w.activity_type)}</td>
+                  {progress.days.map((d) => (
+                    <td key={d.date} className={`day ${d.in_plan ? "" : "before"}`}>
+                      {d.done.includes(w.activity_type) ? <span className="tick">✓</span> : d.in_plan ? <span className="muted">·</span> : ""}
+                    </td>
+                  ))}
+                  <td className={w.done_days >= target ? "good" : w.done_days ? "" : "muted"}>
+                    {w.done_days} of {target} days
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -455,8 +518,14 @@ function ReviewCard({ p, patientId, assessment, doctor, onChanged }) {
           </div>
         ))}
         {exercises.length === 0 && <div className="small muted">No exercises yet.</div>}
-        {/* Fix 17 (2026-12-01): the weekly walking line is gone; "Dose" in "Why this draft" says it. */}
-        <ConditionButtons buttons={buttons} assessment={assessment} onToggle={toggleCross} onMain={chooseMain} />
+      </div>
+
+      {/* Fix 17 (2026-12-01): the weekly walking line is gone; "Dose" in "Why this draft" says it.
+          2026-12-09: the conditions sit under the exercise cards, full width, not as a card. */}
+      <ConditionButtons buttons={buttons} assessment={assessment} onToggle={toggleCross} onMain={chooseMain} />
+
+      {/* 2026-12-09: a small picker just above the instructions, not a card. */}
+      <div className="add-exercise">
         <select className="small" value="" onChange={(ev) => add(ev.target.value)} disabled={!unused.length}>
           <option value="">+ Add an exercise…</option>
           {allowedToAdd.map((c) => (

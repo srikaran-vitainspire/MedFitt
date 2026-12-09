@@ -341,3 +341,19 @@ class PlanProposal(Base):
     ask_first: Mapped[list] = mapped_column(JSON, default=list)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ExerciseLog(Base):
+    """The patient's progress (2026-12-09): an exercise of their approved plan
+    ticked as done on a day. One row per plan, exercise and day; unticking
+    sets done to False. A new plan starts with no ticks. store.progress"""
+    __tablename__ = "exercise_log"
+    __table_args__ = (UniqueConstraint("plan_id", "activity_type", "day", name="uq_exercise_log_day"),
+                      Index("ix_exercise_log_patient", "patient_id", "day"))
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    patient_id: Mapped[str] = mapped_column(String(36))
+    plan_id: Mapped[str] = mapped_column(ForeignKey("plans.id"))
+    activity_type: Mapped[str] = mapped_column(String(64))
+    day: Mapped[str] = mapped_column(String(10))  # YYYY-MM-DD, the patient's own date
+    done: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)

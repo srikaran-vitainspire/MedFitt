@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 import threading
 from contextlib import asynccontextmanager
+from datetime import date
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -28,6 +29,7 @@ from store import crossed as crossed_store
 from store import main_condition as main_store
 from store import messages as message_store
 from store import plans as plan_store
+from store import progress as progress_store
 from store.db import session
 from store.models import Assessment, Case, PlanProposal
 from store.seed import init_store
@@ -201,6 +203,42 @@ def approved_plan(patient_id: str):
         plan = plan_store.latest_plan(db, patient_id)
         doctor = clinic.doctor_name(plan.doctor_id) if plan else None
         return {"plan": plan_store.patient_plan(db, plan, doctor)}
+
+
+@app.get("/patients/{patient_id}/progress")
+def plan_progress(patient_id: str, today: str | None = None):
+    """The patient's ticks on their latest approved plan, for the last 7 days.
+    `today`: the patient's own date (YYYY-MM-DD)."""
+    with session() as db:
+        plan = plan_store.latest_plan(db, patient_id)
+        if plan is None:
+            return {"progress": None}
+        return {"progress": progress_store.progress(db, plan, progress_store.patient_today(today))}
+
+
+class ProgressIn(BaseModel):
+    plan_id: str
+    activity_type: str
+    day: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    done: bool = True
+    today: str | None = None  # the patient's own date
+
+
+@app.post("/patients/{patient_id}/progress")
+def mark_progress(patient_id: str, body: ProgressIn):
+    """Tick (or untick) one exercise of the latest approved plan on one day."""
+    with session() as db:
+        plan = plan_store.latest_plan(db, patient_id)
+        if plan is None:
+            raise HTTPException(404, "No approved plan for this patient.")
+        if plan.id != body.plan_id:
+            raise HTTPException(409, "Your doctor has changed your plan. Please refresh the page.")
+        today = progress_store.patient_today(body.today)
+        try:
+            progress_store.set_done(db, plan, body.activity_type, date.fromisoformat(body.day), today, body.done)
+        except ValueError as e:  # ProgressError, or an impossible date like 2026-02-30
+            raise HTTPException(400, str(e) if isinstance(e, progress_store.ProgressError) else "Not a real date.")
+        return {"progress": progress_store.progress(db, plan, today)}
 
 
 @app.get("/patients/{patient_id}/agent")
