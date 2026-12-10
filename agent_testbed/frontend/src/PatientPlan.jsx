@@ -16,6 +16,9 @@ import WeekTable, { daysText } from "./WeekTable.jsx";
 // can still be done: an extra day counts). Per exercise "This week: 2 of 3
 // days". A missed day is missed; the last 7 days can still be marked.
 //
+// Missed yesterday (2026-12-10, P4): a card lists yesterday's planned
+// exercises not marked done, each with "I did it, mark it now" (saved for yesterday).
+//
 // Problems (2026-12-09): under each exercise a small "Report a problem" link;
 // the note goes to the doctor (Doctor tab) with the date and the exercise.
 
@@ -60,11 +63,19 @@ export default function PatientPlan({ patientId }) {
   const selected = allDays.some((d) => d.date === day) ? day : today;
   const dayRow = allDays.find((d) => d.date === selected);
   const doneToday = dayRow?.done || [];
+  // 2026-12-10 (P1): a coming day of this plan-week can be opened to look, not to mark.
+  const isFuture = !!dayRow?.future;
   // Without progress (it failed to load) every exercise is shown as planned.
   const planned = dayRow ? dayRow.scheduled : plan.exercises.map((e) => e.activity_type);
   const total = planned.length;
   const doneCount = planned.filter((k) => doneToday.includes(k)).length;
   const weekOf = (kind) => progress?.week.find((w) => w.activity_type === kind);
+  // 2026-12-10 (P4): yesterday's planned exercises not marked done. Only
+  // yesterday, only planned ones, never before the plan (no row then).
+  const yesterday = localDay(new Date(new Date(`${today}T12:00:00`).getTime() - 864e5));
+  const yRow = allDays.find((d) => d.date === yesterday && d.can_mark);
+  const missed = yRow ? yRow.scheduled.filter((k) => !yRow.done.includes(k)) : [];
+  const nameOf = (kind) => plan.exercises.find((e) => e.activity_type === kind)?.name || kind;
   const dayState = (d) => {
     if (d.future) return "future";
     const n = d.scheduled.filter((k) => d.done.includes(k)).length;
@@ -75,7 +86,7 @@ export default function PatientPlan({ patientId }) {
     const state = dayState(d);
     const n = d.scheduled.filter((k) => d.done.includes(k)).length;
     return (
-      <button key={d.date} type="button" disabled={!d.can_mark}
+      <button key={d.date} type="button" disabled={!d.can_mark && !d.future}
               className={`week-day ${state} ${d.date === selected ? "on" : ""}`}
               onClick={() => setDay(d.date)}
               aria-label={`${LONG_DAY(d.date)}: ${n} of ${d.scheduled.length} done`}>
@@ -91,6 +102,22 @@ export default function PatientPlan({ patientId }) {
     try {
       const out = await api("POST", `/patients/${patientId}/progress`, {
         plan_id: plan.id, activity_type: kind, day: selected, done: !doneToday.includes(kind), today: localDay(),
+      });
+      setProgress(out.progress);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSaving("");
+    }
+  }
+
+  // P4: "I did it, mark it now" saves the tick for yesterday, not today.
+  async function markYesterday(kind) {
+    setSaving(`y:${kind}`);
+    setError("");
+    try {
+      const out = await api("POST", `/patients/${patientId}/progress`, {
+        plan_id: plan.id, activity_type: kind, day: yesterday, done: true, today: localDay(),
       });
       setProgress(out.progress);
     } catch (e) {
@@ -148,7 +175,7 @@ export default function PatientPlan({ patientId }) {
             ))}
           </ol>
         )}
-        {progress && (
+        {progress && !isFuture && (
           <div className="ex-progress">
             <button type="button" className={`done-btn ${done ? "on" : ""}`} disabled={saving === e.activity_type}
                     onClick={() => toggle(e.activity_type)}>
@@ -177,7 +204,7 @@ export default function PatientPlan({ patientId }) {
             )}
           </div>
         ))}
-        {reportFor === e.activity_type ? (
+        {isFuture ? null : reportFor === e.activity_type ? (
           <div className="issue-form">
             <textarea rows={3} maxLength={500} value={issueText} autoFocus
                       onChange={(ev) => setIssueText(ev.target.value)}
@@ -208,17 +235,37 @@ export default function PatientPlan({ patientId }) {
         From {plan.doctor_name ? `Dr. ${plan.doctor_name}` : "your doctor"} · {plan.given_on}
       </p>
 
+      {missed.length > 0 && (
+        <section className="missed-card">
+          <h2>Yesterday ({SHORT_DATE(yesterday)}) you missed:</h2>
+          <ul>
+            {missed.map((k) => (
+              <li key={k}>
+                <span>{nameOf(k)}</span>
+                <button type="button" className="missed-btn" disabled={saving === `y:${k}`}
+                        onClick={() => markYesterday(k)}>
+                  {saving === `y:${k}` ? "Saving…" : "I did it, mark it now"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {progress && (
         <section className="progress-card">
           <div className="progress-head">
-            <strong>{selected === today ? "Today" : LONG_DAY(selected)}</strong>
-            <span className={total && doneCount === total ? "good" : "muted"}>
-              {total ? `${doneCount} of ${total} done${doneCount === total ? " ✓" : ""}` : "Rest day"}
+            <strong>{selected === today ? "Today" : isFuture ? `Coming up: ${LONG_DAY(selected)}` : LONG_DAY(selected)}</strong>
+            <span className={!isFuture && total && doneCount === total ? "good" : "muted"}>
+              {!total ? "Rest day" : isFuture ? `${total} planned`
+                : `${doneCount} of ${total} done${doneCount === total ? " ✓" : ""}`}
             </span>
           </div>
-          <div className="progress-bar">
-            <span style={{ width: `${total ? (100 * doneCount) / total : 0}%` }} />
-          </div>
+          {!isFuture && (
+            <div className="progress-bar">
+              <span style={{ width: `${total ? (100 * doneCount) / total : 0}%` }} />
+            </div>
+          )}
           <p className="small muted week-title">
             Week {progress.week_number} of your plan · {SHORT_DATE(progress.days[0].date)} – {SHORT_DATE(progress.days[6].date)}
           </p>
@@ -243,19 +290,34 @@ export default function PatientPlan({ patientId }) {
       )}
       {error && <p className="error">{error}</p>}
 
-      {plan.instructions && <p className="plan-note pre">{plan.instructions}</p>}
+      {/* P2 (2026-12-10): one bullet per sentence, coloured by kind (warning red,
+          caution orange, effort blue, plain). Older backend: the paragraph. */}
+      {plan.instruction_lines?.length > 0 ? (
+        <ul className="plan-bullets">
+          {plan.instruction_lines.map((b, i) => (
+            <li key={i} className={`pb-${b.kind}`}>{b.text}</li>
+          ))}
+        </ul>
+      ) : (
+        plan.instructions && <p className="plan-note pre">{plan.instructions}</p>
+      )}
       {plan.review_on && (
         <p className="from">Your doctor will review this plan on {plan.review_on}.</p>
       )}
-      <h2 className="list-title">{selected === today ? "Today's exercises" : `Exercises for ${LONG_DAY(selected)}`}</h2>
-      {total === 0 && <p className="muted">Nothing is planned for this day: rest, or do any exercise below.</p>}
+      <h2 className="list-title">
+        {selected === today ? "Today's exercises" : isFuture ? `Coming up on ${LONG_DAY(selected)}` : `Exercises for ${LONG_DAY(selected)}`}
+      </h2>
+      {isFuture && <p className="future-note">You can mark these on the day.</p>}
+      {total === 0 && (
+        <p className="muted">{isFuture ? "Nothing is planned for this day: a rest day." : "Nothing is planned for this day: rest, or do any exercise below."}</p>
+      )}
       <div className="ex-grid">
         {plan.exercises.map((e, i) => (planned.includes(e.activity_type) ? card(e, i, true) : null))}
       </div>
       {plan.exercises.some((e) => !planned.includes(e.activity_type)) && (
         <>
           <h2 className="list-title other">Not planned for this day</h2>
-          <p className="muted small">You can still do them if you want: it counts as an extra day.</p>
+          {!isFuture && <p className="muted small">You can still do them if you want: it counts as an extra day.</p>}
           <div className="ex-grid">
             {plan.exercises.map((e, i) => (planned.includes(e.activity_type) ? null : card(e, i, false)))}
           </div>

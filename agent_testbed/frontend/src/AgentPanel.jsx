@@ -93,7 +93,8 @@ export default function AgentPanel({ patientId, version, onChanged }) {
               Approved{plan.reviewer_name ? ` by ${plan.reviewer_name}` : ""} · {plan.given_on}
               {plan.last_edit && ` · last edited ${plan.last_edit.on}${plan.last_edit.by ? ` by ${plan.last_edit.by}` : ""}`}
             </div>
-            <p className="small pre">{plan.instructions}</p>
+            {/* 2026-12-10 (D1): the instructions aren't repeated here: the doctor read them before
+                approving. They stay in the plan editor and on the patient page. */}
             {plan.exercises.map((e, i) => (
               <div key={i} className="small row-item">
                 • {e.name}: {e.sets} × {e.amount} {e.unit}
@@ -165,6 +166,9 @@ function PlanIssues({ patientId, plan, version, onChanged, onApply }) {
     const name = x.exercise;
     let exercises = plan.exercises;
     let note;
+    let changed = null;
+    let was = null;
+    const old = exercises.find((e) => e.activity_type === x.activity_type);
     if (s.action === "pause") {
       exercises = exercises.filter((e) => e.activity_type !== x.activity_type);
       note = `Suggested: ${name} taken out (paused).`;
@@ -172,8 +176,14 @@ function PlanIssues({ patientId, plan, version, onChanged, onApply }) {
       exercises = exercises.map((e) => (e.activity_type === x.activity_type ? { ...s.exercise } : e));
       note = s.action === "replace" ? `Suggested: ${name} replaced with ${s.exercise.name}.`
                                     : `Suggested: ${name} at an easier dose.`;
+      // D2: mark the changed exercise in the editor and show what it was before.
+      changed = s.exercise.activity_type;
+      if (old) {
+        const dose = `${old.sets ? `${old.sets} × ` : ""}${old.amount ?? ""} ${old.unit || ""}`.trim();
+        was = s.action === "replace" ? `${old.name}, ${dose}` : dose;
+      }
     }
-    onApply({ exercises, note });
+    onApply({ exercises, note, changed, was });
   }
 
   if (!issues.length) return null;
@@ -324,7 +334,13 @@ function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
       </p>
       <div className="exercises">
         {exercises.map((e, i) => (
-          <div key={e.activity_type} className="exercise">
+          <div key={e.activity_type}
+               className={"exercise" + (start?.changed === e.activity_type ? " suggested" : "")}>
+            {start?.changed === e.activity_type && (
+              <p className="suggested-tag small">
+                ✦ Suggested change{start.was ? ` · was: ${start.was}` : ""}
+              </p>
+            )}
             <div className="row-between">
               <strong className="small">{e.name}</strong>
               <button className="link danger small" onClick={() => remove(i)}>

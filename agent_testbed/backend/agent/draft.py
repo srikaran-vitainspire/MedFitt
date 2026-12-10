@@ -36,6 +36,7 @@ from agent.prompts import DRAFT
 from app.source import clinic
 from store import cards as condition_cards
 from store import crossed as crossed_store
+from store.instruction_lines import EFFORT, WARNING
 from store import main_condition as main_store
 from store import plans as plan_store
 from store.db import session
@@ -529,9 +530,7 @@ def why_this_draft(codes: list[str], names: dict[str, str], left_out: list[dict]
 # signs are fixed lines added here, the same for every patient with that
 # condition, and never shortened by the AI.
 RULES_OPENING = "Start gently and go at your own pace. Do the exercises as your doctor has set them."
-EFFORT = "Walk at a pace where you can talk but not sing."
-WARNING = ("Some puffing and mild muscle ache are normal. Stop and phone your doctor if you get chest pain or "
-           "tightness, feel faint or dizzy, or are breathless and it doesn't settle with rest.")
+# EFFORT and WARNING live in store/instruction_lines.py (P2: the patient tab colours them).
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
 

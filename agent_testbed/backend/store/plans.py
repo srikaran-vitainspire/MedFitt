@@ -32,6 +32,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from store import cards as condition_cards
+from store.instruction_lines import bullets as instruction_bullets
 from store.schedule import schedule_for
 from store.models import (Assessment, Condition, Exercise, Plan, PlanEdit, PlanProposal, ReadingRule, SafetyRule,
                           TimeWindow)
@@ -138,6 +139,8 @@ def patient_plan(db: Session, p: Plan | None, doctor_name: str | None) -> dict |
         e["plan_days"] = timetable.get(e["activity_type"], [])
     return {"id": p.id, "doctor_name": doctor_name, "given_on": p.created_at.date().isoformat(),
             "instructions": p.instructions, "exercises": exercises,
+            # P2 (2026-12-10): one bullet per sentence, with its kind for the colour.
+            "instruction_lines": instruction_bullets(db, p.instructions),
             "minutes_per_week": minutes_per_week(weekly), "review_on": review_on}
 
 
