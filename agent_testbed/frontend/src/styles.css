@@ -214,3 +214,39 @@ details summary { cursor: pointer; margin: 6px 0; }
 .issue-row.resolved { opacity: 0.65; }
 .issue-sent.resolved { color: var(--good); background: #f3faf5; }
 .plan-editor { margin-top: 8px; }
+
+/* Weekly timetable (2026-12-10): the plan's week starts on its approval day. */
+.week-day.future .dot { background: none; border-style: dashed; color: var(--muted); }
+.week-day.future { opacity: 0.6; cursor: default; }
+.week-day.rest .dot { background: none; color: var(--muted); }
+.week-title { margin: 4px 0 8px; }
+.earlier { margin: 4px 0 8px; }
+.week-strip.short { grid-template-columns: repeat(7, 1fr); }
+.whole-week { margin-top: 8px; }
+.whole-week summary { cursor: pointer; color: var(--primary); font-size: 16px; }
+.week-table { overflow-x: auto; margin-top: 8px; }
+.week-table table { border-collapse: collapse; width: 100%; }
+.week-table th, .week-table td { text-align: center; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.week-table td.name { text-align: left; white-space: normal; }
+.week-table .on { color: var(--primary); }
+.week-table .today { background: #eef4ff; }
+.week-table.small { font-size: 13px; }
+.list-title { font-size: 20px; margin: 20px 0 8px; }
+.list-title.other { color: var(--muted); }
+.ex-card.not-today { opacity: 0.85; }
+.your-days { font-weight: 600; margin: 4px 0; }
+.week-plan { margin: 12px 0; }
+.progress-table .tick.extra, .legend .tick.extra { color: var(--primary); }
+.progress-table .missed { color: var(--warn); font-weight: 700; }
+.progress-table .today { background: #eef4ff; }
+
+/* Problems reported by the patient: warning and suggested change (2026-12-10). */
+.issue-block { padding: 6px 0; border-top: 1px solid var(--line); }
+.issue-block:first-of-type { border-top: none; }
+.issue-warning { color: #b42318; font-weight: 600; margin: 4px 0; }
+.suggestion { margin: 6px 0 2px 12px; padding: 8px 10px; border-left: 3px solid var(--primary); background: #f5f8ff; border-radius: 4px; display: flex; flex-direction: column; gap: 4px; }
+.suggestion.warning { border-left-color: #b42318; background: #fff4f2; }
+.suggestion.doctor { border-left-color: var(--warn); background: #fff8eb; }
+.suggestion .actions { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+.suggestion-applied { color: var(--primary); font-weight: 600; }
+.issue-warning-patient { color: #fff; background: #b42318; padding: 12px; border-radius: 8px; font-size: 17px; font-weight: 600; margin: 8px 0; }

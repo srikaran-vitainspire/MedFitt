@@ -63,7 +63,7 @@ def test_patient_sees_only_the_plan(db):
     out = plans.patient_plan(db, plan, "Dr Rao")
     assert set(out) == {"id", "doctor_name", "given_on", "instructions", "exercises", "minutes_per_week", "review_on"}
     assert out["doctor_name"] == "Dr Rao" and out["instructions"] == "Once a day."
-    assert set(out["exercises"][0]) == {"activity_type", "days_per_week", "name", "dose", "how_often", "effort", "rest_seconds", "steps", "notes"}
+    assert set(out["exercises"][0]) == {"activity_type", "days_per_week", "plan_days", "name", "dose", "how_often", "effort", "rest_seconds", "steps", "notes"}
 
 
 def test_exercise_details_come_from_the_exercise_table(db):

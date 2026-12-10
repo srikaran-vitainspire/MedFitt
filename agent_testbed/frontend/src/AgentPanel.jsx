@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./api.js";
+import WeekTable from "./WeekTable.jsx";
 
 // Doctor tab: the agent's own data for one patient (temporary database).
 // "Generate plan" assesses the patient and drafts a plan; the draft is
@@ -24,6 +25,8 @@ export default function AgentPanel({ patientId, version, onChanged }) {
   const [busy, setBusy] = useState(false);
   const [readingDays, setReadingDays] = useState(90);
   const [editing, setEditing] = useState(false); // the current plan's editor is open (2026-12-09)
+  // 2026-12-10: a suggested change applied from a reported problem: the editor opens with it filled in.
+  const [editStart, setEditStart] = useState(null);
 
   useEffect(() => {
     setError("");
@@ -76,13 +79,13 @@ export default function AgentPanel({ patientId, version, onChanged }) {
         <div className="row-between">
           <h3>Current plan</h3>
           {plan && !editing && (
-            <button className="link" onClick={() => setEditing(true)}>
+            <button className="link" onClick={() => { setEditStart(null); setEditing(true); }}>
               ✎ Edit plan
             </button>
           )}
         </div>
         {plan && editing ? (
-          <PlanEditor plan={plan} patientId={patientId} onCancel={() => setEditing(false)}
+          <PlanEditor plan={plan} patientId={patientId} start={editStart} onCancel={() => setEditing(false)}
                       onSaved={() => { setEditing(false); onChanged(); }} />
         ) : plan ? (
           <>
@@ -103,7 +106,8 @@ export default function AgentPanel({ patientId, version, onChanged }) {
         ) : (
           <div className="small muted">No approved plan yet.</div>
         )}
-        <PlanIssues patientId={patientId} currentPlanId={plan?.id} version={version} onChanged={onChanged} />
+        <PlanIssues patientId={patientId} plan={plan} version={version} onChanged={onChanged}
+                    onApply={(start) => { setEditStart(start); setEditing(true); }} />
       </div>
     </>
   );
@@ -116,9 +120,11 @@ const shortDay = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefin
 // Problems the patient reported with an exercise (2026-12-09), newest first:
 // date, exercise and the patient's note. Earlier plans' problems are kept and marked.
 // The doctor marks each one resolved (or open again); open ones first.
-function PlanIssues({ patientId, currentPlanId, version, onChanged }) {
+function PlanIssues({ patientId, plan, version, onChanged, onApply }) {
   const [issues, setIssues] = useState([]);
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+  const currentPlanId = plan?.id;
 
   useEffect(() => {
     api("GET", `/patients/${patientId}/issues`)
@@ -126,15 +132,48 @@ function PlanIssues({ patientId, currentPlanId, version, onChanged }) {
       .catch(() => setIssues([]));
   }, [patientId, version]);
 
-  async function resolve(id, resolved) {
+  // 2026-12-10: the suggestion is made in the background after the patient sends the problem: check back a few times.
+  const pending = issues.some((x) => !x.resolved_on && x.suggestion_status === "pending");
+  useEffect(() => {
+    if (!pending) return;
+    let tries = 0;
+    const t = setInterval(() => {
+      tries += 1;
+      api("GET", `/patients/${patientId}/issues`).then((out) => setIssues(out.issues)).catch(() => {});
+      if (tries >= 12) clearInterval(t);
+    }, 5000);
+    return () => clearInterval(t);
+  }, [pending, patientId]);
+
+  async function post(path, body, id) {
     setError("");
+    setBusy(id);
     try {
-      const out = await api("POST", `/patients/${patientId}/issues/${id}/resolve`, { resolved });
+      const out = await api("POST", `/patients/${patientId}/issues/${id}/${path}`, body);
       setIssues(out.issues);
-      onChanged();
+      if (path === "resolve") onChanged();
     } catch (e) {
       setError(e.message);
+    } finally {
+      setBusy("");
     }
+  }
+
+  // The plan with the suggestion filled in, for the plan editor.
+  function apply(x) {
+    const s = x.suggestion;
+    const name = x.exercise;
+    let exercises = plan.exercises;
+    let note;
+    if (s.action === "pause") {
+      exercises = exercises.filter((e) => e.activity_type !== x.activity_type);
+      note = `Suggested: ${name} taken out (paused).`;
+    } else {
+      exercises = exercises.map((e) => (e.activity_type === x.activity_type ? { ...s.exercise } : e));
+      note = s.action === "replace" ? `Suggested: ${name} replaced with ${s.exercise.name}.`
+                                    : `Suggested: ${name} at an easier dose.`;
+    }
+    onApply({ exercises, note });
   }
 
   if (!issues.length) return null;
@@ -146,19 +185,76 @@ function PlanIssues({ patientId, currentPlanId, version, onChanged }) {
         {open.length ? `⚠ Problems reported by the patient: ${open.length} open` : "Problems reported by the patient: all resolved"}
         {issues.length > open.length && open.length ? ` · ${issues.length - open.length} resolved` : ""}
       </strong>
-      {shown.map((x) => (
-        <div key={x.id} className={`small row-item issue-row ${x.resolved_on ? "resolved" : ""}`}>
-          <span>
-            <strong>{x.day}</strong> · {x.exercise}
-            {x.plan_id !== currentPlanId && <span className="muted"> (earlier plan)</span>}: {x.note}
-            {x.resolved_on && <span className="good"> · ✓ Resolved {x.resolved_on}</span>}
-          </span>
-          <button className="link" onClick={() => resolve(x.id, !x.resolved_on)}>
-            {x.resolved_on ? "Reopen" : "Mark resolved"}
-          </button>
-        </div>
-      ))}
+      {shown.map((x) => {
+        const current = x.plan_id === currentPlanId;
+        const inPlan = current && plan?.exercises.some((e) => e.activity_type === x.activity_type);
+        return (
+          <div key={x.id} className={`small issue-block ${x.resolved_on ? "resolved" : ""}`}>
+            <div className="row-item issue-row">
+              <span>
+                <strong>{x.day}</strong> · {x.exercise}
+                {!current && <span className="muted"> (earlier plan)</span>}: {x.note}
+                {x.resolved_on && <span className="good"> · ✓ Resolved {x.resolved_on}</span>}
+              </span>
+              <button className="link" disabled={busy === x.id} onClick={() => post("resolve", { resolved: !x.resolved_on }, x.id)}>
+                {x.resolved_on ? "Reopen" : "Mark resolved"}
+              </button>
+            </div>
+            {!x.resolved_on && x.warning?.length > 0 && (
+              <div className="issue-warning">
+                ⚠ Warning sign in the note: {x.warning.join(", ")}. The patient was told to stop and contact the doctor.
+              </div>
+            )}
+            {!x.resolved_on && current && (
+              <Suggestion x={x} inPlan={inPlan} busy={busy === x.id} onApply={() => apply(x)}
+                          onDismiss={() => post("suggestion/dismiss", {}, x.id)}
+                          onAgain={() => post("suggest", {}, x.id)} />
+            )}
+          </div>
+        );
+      })}
       {error && <p className="error small">{error}</p>}
+    </div>
+  );
+}
+
+// The suggested change under a reported problem (2026-12-10, agent/issue_advice.py).
+const ACTION = { replace: "Replace", lower_dose: "Easier dose", pause: "Pause", keep: "No change" };
+function Suggestion({ x, inPlan, busy, onApply, onDismiss, onAgain }) {
+  const s = x.suggestion;
+  if (x.suggestion_status === "pending") return <div className="suggestion muted">Preparing a suggestion…</div>;
+  if (!s || x.suggestion_status === "failed") {
+    return (
+      <div className="suggestion muted">
+        No suggestion yet. <button className="link" disabled={busy} onClick={onAgain}>{busy ? "Working…" : "Suggest a change"}</button>
+      </div>
+    );
+  }
+  if (s.dismissed) {
+    return (
+      <div className="suggestion muted">
+        Suggestion dismissed. <button className="link" disabled={busy} onClick={onAgain}>{busy ? "Working…" : "Suggest again"}</button>
+      </div>
+    );
+  }
+  const what = s.action === "replace" ? `replace with ${s.exercise.name}, ${s.exercise.sets} × ${s.exercise.amount} ${s.exercise.unit}`
+    : s.action === "lower_dose" ? `${s.from.sets} × ${s.from.amount} → ${s.exercise.sets} × ${s.exercise.amount} ${s.exercise.unit || ""}`
+    : s.action === "pause" ? "take it out of the plan until checked" : "keep it as it is";
+  const canApply = inPlan && ["replace", "lower_dose", "pause"].includes(s.action) && s.status === "ok";
+  return (
+    <div className={`suggestion ${s.status}`}>
+      <div>
+        <strong>{s.status === "ok" ? `Suggested (${s.source === "ai" ? "AI" : "rules"}): ${ACTION[s.action]}` : s.status === "warning" ? "No exercise suggested" : "A doctor decides"}</strong>
+        {s.status === "ok" && <span>: {what}</span>}
+      </div>
+      <div className="muted">{s.reason}</div>
+      {s.found?.length > 0 && <div className="muted">Found in the note: {s.found.join(", ")}</div>}
+      {s.ask && <div>Ask: “{s.ask}”</div>}
+      <div className="actions">
+        {canApply && <button className="primary small" disabled={busy} onClick={onApply}>Apply in plan editor</button>}
+        <button className="link" disabled={busy} onClick={onDismiss}>Dismiss</button>
+        <button className="link" disabled={busy} onClick={onAgain}>{busy ? "Working…" : "Suggest again"}</button>
+      </div>
     </div>
   );
 }
@@ -166,12 +262,13 @@ function PlanIssues({ patientId, currentPlanId, version, onChanged }) {
 // The doctor edits the current plan in place (2026-12-09): the same plan, so the
 // patient's ticks carry on; each edit is kept with what it was before. Like a
 // draft, the safety grid only warns, nothing is blocked.
-function PlanEditor({ plan, patientId, onCancel, onSaved }) {
-  const [exercises, setExercises] = useState(plan.exercises.map((e) => ({ ...e })));
+function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
+  const [exercises, setExercises] = useState((start?.exercises || plan.exercises).map((e) => ({ ...e })));
   const [instructions, setInstructions] = useState(plan.instructions);
   const [reviewer, setReviewer] = useState("");
   const [catalog, setCatalog] = useState([]);
   const [warnings, setWarnings] = useState({});
+  const [schedule, setSchedule] = useState({});  // 2026-12-10: the weekly timetable, from /plans/check
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const conditions = plan.conditions || [];
@@ -185,7 +282,7 @@ function PlanEditor({ plan, patientId, onCancel, onSaved }) {
     const valid = exercises.filter((e) => e.sets >= 1 && e.amount > 0);
     const t = setTimeout(() => {
       api("POST", "/plans/check", { conditions, exercises: valid.map(payload), patient_id: patientId })
-        .then((out) => setWarnings(out.warnings))
+        .then((out) => { setWarnings(out.warnings); setSchedule(out.schedule || {}); })
         .catch(() => {});
     }, 300);
     return () => clearTimeout(t);
@@ -221,6 +318,7 @@ function PlanEditor({ plan, patientId, onCancel, onSaved }) {
   const infoOf = (kind) => catalog.find((c) => c.activity_type === kind);
   return (
     <div className="plan-editor">
+      {start?.note && <p className="small suggestion-applied">✦ {start.note} Check it, then Save changes.</p>}
       <p className="small muted">
         Changes go to the patient's page straight away. Their progress carries on.
       </p>
@@ -243,6 +341,7 @@ function PlanEditor({ plan, patientId, onCancel, onSaved }) {
         ))}
         {exercises.length === 0 && <div className="small muted">No exercises.</div>}
       </div>
+      <WeekPlan exercises={exercises} schedule={schedule} startIso={plan.given_on} />
       <div className="add-exercise">
         <select className="small" value="" onChange={(ev) => add(ev.target.value)} disabled={!unused.length}>
           <option value="">+ Add an exercise…</option>
@@ -295,10 +394,20 @@ function PlanProgress({ patientId, plan, version }) {
   if (progress === undefined) return <p className="small muted">Loading the patient's progress…</p>;
   if (!progress) return null;
   const name = (kind) => plan.exercises.find((e) => e.activity_type === kind)?.name || kind;
+  // 2026-12-10: this plan-week (Day 1 = the approval day) against the timetable.
+  // ✓ done on a planned day · ✓ (blue) done on another day (extra) · – planned, missed · ○ planned, still to come.
+  const cell = (d, kind) => {
+    const planned = d.scheduled.includes(kind);
+    if (d.done.includes(kind)) return <span className={planned ? "tick" : "tick extra"} title={planned ? "Done" : "Done on an extra day"}>✓</span>;
+    if (!planned) return "";
+    return d.future ? <span className="muted" title="Planned">○</span> : <span className="missed" title="Planned, not done">–</span>;
+  };
   return (
     <div className="plan-progress">
       <div className="row-between">
-        <strong className="small">Patient's progress (last 7 days)</strong>
+        <strong className="small">
+          Patient's progress: week {progress.week_number} ({shortDay(progress.days[0].date)} – {shortDay(progress.days[6].date)})
+        </strong>
         <span className="small muted">
           {progress.active_days
             ? `Exercised on ${progress.active_days} day${progress.active_days === 1 ? "" : "s"} since ${progress.started_on} · last on ${progress.last_done}`
@@ -311,31 +420,44 @@ function PlanProgress({ patientId, plan, version }) {
             <tr>
               <th>Exercise</th>
               {progress.days.map((d) => (
-                <th key={d.date} className={`day ${d.in_plan ? "" : "before"}`}>{shortDay(d.date)}</th>
+                <th key={d.date} className={`day ${d.date === progress.today ? "today" : ""}`}>{shortDay(d.date)}</th>
               ))}
-              <th>Done</th>
+              <th>This week</th>
             </tr>
           </thead>
           <tbody>
-            {progress.week.map((w) => {
-              const target = Math.min(w.target_days, 7);
-              return (
-                <tr key={w.activity_type}>
-                  <td>{name(w.activity_type)}</td>
-                  {progress.days.map((d) => (
-                    <td key={d.date} className={`day ${d.in_plan ? "" : "before"}`}>
-                      {d.done.includes(w.activity_type) ? <span className="tick">✓</span> : d.in_plan ? <span className="muted">·</span> : ""}
-                    </td>
-                  ))}
-                  <td className={w.done_days >= target ? "good" : w.done_days ? "" : "muted"}>
-                    {w.done_days} of {target} days
-                  </td>
-                </tr>
-              );
-            })}
+            {progress.week.map((w) => (
+              <tr key={w.activity_type}>
+                <td>{name(w.activity_type)}</td>
+                {progress.days.map((d) => (
+                  <td key={d.date} className={`day ${d.date === progress.today ? "today" : ""}`}>{cell(d, w.activity_type)}</td>
+                ))}
+                <td className={w.counted >= w.target_days ? "good" : w.counted ? "" : "muted"}>
+                  {w.counted} of {w.target_days} days{w.extra_days > 0 ? ` (${w.extra_days} extra)` : ""}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
+      <p className="small muted legend">✓ done · <span className="tick extra">✓</span> done on another day · – planned, missed · ○ planned, to come</p>
+    </div>
+  );
+}
+
+// The weekly timetable under a draft or the plan editor (2026-12-10), rebuilt as
+// the doctor changes the days a week. A draft's Day 1 is the day it's approved.
+function WeekPlan({ exercises, schedule, startIso = null }) {
+  const rows = exercises.filter((e) => schedule[e.activity_type])
+    .map((e) => ({ name: e.name || e.activity_type, days: schedule[e.activity_type] }));
+  if (!rows.length) return null;
+  return (
+    <div className="week-plan">
+      <strong className="small">The patient's week</strong>
+      <span className="small muted">
+        {startIso ? " · the week starts on the day the plan was approved" : " · Day 1 is the day you approve the plan"}
+      </span>
+      <WeekTable rows={rows} startIso={startIso} className="small" />
     </div>
   );
 }
@@ -550,6 +672,7 @@ function ReviewCard({ p, patientId, assessment, onChanged }) {
   const [instructions, setInstructions] = useState(p.instructions);
   const [catalog, setCatalog] = useState([]);
   const [warnings, setWarnings] = useState({});
+  const [schedule, setSchedule] = useState({});  // 2026-12-10: the weekly timetable, from /plans/check
   // Fix 17 F: the condition buttons; crossVersion refreshes the list and the warnings after a cross or uncross.
   const [buttons, setButtons] = useState({ conditions: [], fixed: [] });
   const [crossVersion, setCrossVersion] = useState(0);
@@ -573,7 +696,7 @@ function ReviewCard({ p, patientId, assessment, onChanged }) {
     const valid = exercises.filter((e) => e.sets >= 1 && e.amount > 0);
     const t = setTimeout(() => {
       api("POST", "/plans/check", { conditions: p.conditions, exercises: valid.map(payload), patient_id: patientId })
-        .then((out) => setWarnings(out.warnings))
+        .then((out) => { setWarnings(out.warnings); setSchedule(out.schedule || {}); })
         .catch(() => {});
     }, 300);
     return () => clearTimeout(t);
@@ -702,6 +825,7 @@ function ReviewCard({ p, patientId, assessment, onChanged }) {
         ))}
         {exercises.length === 0 && <div className="small muted">No exercises yet.</div>}
       </div>
+      <WeekPlan exercises={exercises} schedule={schedule} />
 
       {/* Fix 17 (2026-12-01): the weekly walking line is gone; "Dose" in "Why this draft" says it.
           2026-12-09: the conditions sit under the exercise cards, full width, not as a card. */}

@@ -32,6 +32,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from store import cards as condition_cards
+from store.schedule import schedule_for
 from store.models import (Assessment, Condition, Exercise, Plan, PlanEdit, PlanProposal, ReadingRule, SafetyRule,
                           TimeWindow)
 
@@ -132,6 +133,9 @@ def patient_plan(db: Session, p: Plan | None, doctor_name: str | None) -> dict |
                           "rest_seconds": rest, "steps": list(ex.instructions) if ex else [],
                           "notes": x.get("notes") or ""})
     review_on = (p.created_at + timedelta(days=review_days(db))).date().isoformat()
+    timetable = schedule_for(db, weekly)  # 2026-12-10: the plan days (1..7, Day 1 = approval day)
+    for e in exercises:
+        e["plan_days"] = timetable.get(e["activity_type"], [])
     return {"id": p.id, "doctor_name": doctor_name, "given_on": p.created_at.date().isoformat(),
             "instructions": p.instructions, "exercises": exercises,
             "minutes_per_week": minutes_per_week(weekly), "review_on": review_on}

@@ -60,6 +60,10 @@ ADDED_COLUMNS = (
     f'ALTER TABLE "{SCHEMA}".assessments ADD COLUMN IF NOT EXISTS age INTEGER',  # the review queue
     f'ALTER TABLE "{SCHEMA}".assessments ADD COLUMN IF NOT EXISTS sex VARCHAR(16)',  # the review queue
     f'ALTER TABLE "{SCHEMA}".exercise_issues ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ',  # resolved mark
+    f'ALTER TABLE "{SCHEMA}".assessments ADD COLUMN IF NOT EXISTS bmi DOUBLE PRECISION',  # issue suggestions
+    f'ALTER TABLE "{SCHEMA}".exercise_issues ADD COLUMN IF NOT EXISTS warning JSON',  # issue warning signs
+    f'ALTER TABLE "{SCHEMA}".exercise_issues ADD COLUMN IF NOT EXISTS suggestion JSON',  # issue suggestion
+    f'ALTER TABLE "{SCHEMA}".exercise_issues ADD COLUMN IF NOT EXISTS suggestion_status VARCHAR(16)',
 )
 
 

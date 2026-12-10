@@ -13,11 +13,13 @@ from contextlib import asynccontextmanager
 from datetime import date
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from agent import issue_advice
+from agent.conditions import load_reference
 from agent.draft import generate_plan
 from agent.main import AgentUnavailable, close_memory, open_memory, prune_memory, run_turn
 from app import patient_api
@@ -32,8 +34,9 @@ from store import main_condition as main_store
 from store import messages as message_store
 from store import plans as plan_store
 from store import progress as progress_store
+from store import schedule as schedule_store
 from store.db import session
-from store.models import PORTAL, Assessment, Case, Plan, PlanProposal
+from store.models import PORTAL, Assessment, Case, ExerciseIssue, Plan, PlanProposal
 from store.seed import init_store
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -249,18 +252,45 @@ class IssueIn(BaseModel):
 
 
 @app.post("/patients/{patient_id}/issues", status_code=201)
-def report_issue(patient_id: str, body: IssueIn):
-    """The patient reports a problem with one exercise of their latest plan."""
+def report_issue(patient_id: str, body: IssueIn, background: BackgroundTasks):
+    """The patient reports a problem with one exercise of their latest plan.
+    2026-12-10: warning signs in the note are found by the rules at once (the
+    patient sees a fixed warning); the suggested change for the doctor is made
+    after the answer is sent (one AI call), so the patient doesn't wait."""
     with session() as db:
         plan = plan_store.latest_plan(db, patient_id)
         if plan is None:
             raise HTTPException(404, "No approved plan for this patient.")
         if plan.id != body.plan_id:
             raise HTTPException(409, "Your doctor has changed your plan. Please refresh the page.")
+        signs = issue_advice.warning_signs(load_reference(db), body.note)
         try:
-            progress_store.report_issue(db, plan, body.activity_type, body.note, progress_store.patient_today(body.today))
+            issue = progress_store.report_issue(db, plan, body.activity_type, body.note,
+                                                progress_store.patient_today(body.today), warning=signs)
         except progress_store.ProgressError as e:
             raise HTTPException(400, str(e))
+        out = {"issues": progress_store.issues(db, patient_id)}
+    background.add_task(_suggest_issue, issue.id)
+    return out
+
+
+def _suggest_issue(issue_id: str) -> None:
+    """The suggested change for one reported problem (after the patient's answer is sent)."""
+    try:
+        with session() as db:
+            issue_advice.run(db, issue_id)
+    except Exception:
+        logging.getLogger(__name__).exception("Issue suggestion not saved for issue %s", issue_id)
+
+
+@app.post("/patients/{patient_id}/issues/{issue_id}/suggest")
+def suggest_issue(patient_id: str, issue_id: str):
+    """Make the suggested change again (the doctor's "Suggest again", or a problem reported before 2026-12-10)."""
+    with session() as db:
+        issue = db.get(ExerciseIssue, issue_id)
+        if issue is None or issue.patient_id != patient_id:
+            raise HTTPException(404, "Problem not found for this patient.")
+        issue_advice.run(db, issue_id)
         return {"issues": progress_store.issues(db, patient_id)}
 
 
@@ -283,6 +313,18 @@ def resolve_issue(patient_id: str, issue_id: str, body: ResolveIn):
             progress_store.set_resolved(db, patient_id, issue_id, body.resolved)
         except progress_store.ProgressError as e:
             raise HTTPException(404, str(e))
+        return {"issues": progress_store.issues(db, patient_id)}
+
+
+@app.post("/patients/{patient_id}/issues/{issue_id}/suggestion/dismiss")
+def dismiss_suggestion(patient_id: str, issue_id: str):
+    """The doctor dismisses the suggested change (the problem itself stays open until resolved)."""
+    with session() as db:
+        issue = db.get(ExerciseIssue, issue_id)
+        if issue is None or issue.patient_id != patient_id or not issue.suggestion:
+            raise HTTPException(404, "No suggestion for this problem.")
+        issue.suggestion = {**issue.suggestion, "dismissed": True}  # a new dict, so the JSON change is saved
+        db.flush()
         return {"issues": progress_store.issues(db, patient_id)}
 
 
@@ -423,8 +465,11 @@ def check_plan(body: CheckIn):
     """Small warnings for a doctor's edit, per exercise. They never block."""
     with session() as db:
         active = crossed_store.active(body.conditions, _crossed_for(db, body.patient_id)) if body.conditions else []
-        return {"warnings": plan_store.doctor_warnings(db, [e.model_dump() for e in body.exercises], active,
-                                                       _readings_for(db, body.patient_id), card_codes=body.conditions)}
+        exercises = [e.model_dump() for e in body.exercises]
+        return {"warnings": plan_store.doctor_warnings(db, exercises, active,
+                                                       _readings_for(db, body.patient_id), card_codes=body.conditions),
+                # 2026-12-10: the weekly timetable of the edit, {activity_type: [plan days 1..7]}
+                "schedule": schedule_store.schedule_for(db, exercises)}
 
 
 class ReviewIn(BaseModel):

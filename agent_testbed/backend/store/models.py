@@ -207,6 +207,7 @@ class Assessment(Base):
     # them without calling the patient service for every patient in it.
     age: Mapped[int | None] = mapped_column(Integer, nullable=True)
     sex: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    bmi: Mapped[float | None] = mapped_column(Float, nullable=True)  # 2026-12-10: for the issue suggestions' BMI rules
     codes: Mapped[list] = mapped_column(JSON, default=list)  # final condition codes
     conditions: Mapped[list] = mapped_column(JSON, default=list)  # [{code, name, bucket, found_by, complaint_only, evidence}]
     severity: Mapped[str] = mapped_column(String(16))  # mild | moderate | severe
@@ -390,6 +391,11 @@ class ExerciseIssue(Base):
     note: Mapped[str] = mapped_column(Text)
     # The doctor marked it resolved (None: still open); they can undo it.
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # 2026-12-10: warning signs in the note (rules; the patient sees a fixed message) and the
+    # suggested change for the doctor (agent/issue_advice.py). status: pending | done | failed
+    warning: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    suggestion: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    suggestion_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 

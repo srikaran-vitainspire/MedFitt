@@ -1,5 +1,7 @@
 """The patient's progress (store.progress): ticks on the latest approved plan,
-the last 7 days only, never before the plan or in the future."""
+the last 7 days only, never before the plan or in the future. Since
+2026-12-10, counted per plan-week (Day 1 = the approval day) against the
+weekly timetable (store/schedule.py)."""
 from datetime import date, datetime, timezone
 
 import pytest
@@ -7,7 +9,11 @@ import pytest
 from store import plans, progress
 from store.models import PlanProposal
 
-TODAY = date(2026, 12, 9)
+TODAY = date(2026, 12, 9)  # plan_given()'s plan (1 Dec): week 2, Day 2 (week 2 is 8-14 Dec)
+
+
+def row(out, day):
+    return next(d for d in out["days"] + out["earlier"] if d["date"] == day.isoformat())
 
 
 def plan_given(db, on=date(2026, 12, 1), patient="p1"):
@@ -25,11 +31,14 @@ def plan_given(db, on=date(2026, 12, 1), patient="p1"):
 
 def test_nothing_done_yet(db):
     out = progress.progress(db, plan_given(db), TODAY)
-    assert [d["date"] for d in out["days"]] == [f"2026-12-0{n}" for n in range(3, 10)]
+    assert out["week_number"] == 2 and out["week_start"] == "2026-12-08"
+    assert [d["date"] for d in out["days"]] == ["2026-12-08", "2026-12-09"] + [f"2026-12-{n}" for n in range(10, 15)]
+    assert [d["day_no"] for d in out["days"]] == [1, 2, 3, 4, 5, 6, 7]
+    assert [d["date"] for d in out["earlier"]] == [f"2026-12-0{n}" for n in range(3, 8)]  # last week, still markable
     assert all(d["done"] == [] for d in out["days"])
     assert out["active_days"] == 0
     assert out["last_done"] is None
-    assert out["week"][0] == {"activity_type": "walk", "done_days": 0, "target_days": 5}
+    assert out["week"][0] == {"activity_type": "walk", "target_days": 5, "done_days": 0, "extra_days": 0, "counted": 0}
 
 
 def test_tick_and_untick(db):
@@ -38,13 +47,13 @@ def test_tick_and_untick(db):
     progress.set_done(db, plan, "wall_pushup", TODAY, TODAY, True)
     progress.set_done(db, plan, "walk", date(2026, 12, 8), TODAY, True)
     out = progress.progress(db, plan, TODAY)
-    assert out["days"][-1]["done"] == ["walk", "wall_pushup"]
+    assert row(out, TODAY)["done"] == ["walk", "wall_pushup"]
     assert out["week"][0]["done_days"] == 2
     assert out["active_days"] == 2
     assert out["last_done"] == "2026-12-09"
     progress.set_done(db, plan, "walk", TODAY, TODAY, False)  # the same row, not a second one
     out = progress.progress(db, plan, TODAY)
-    assert out["days"][-1]["done"] == ["wall_pushup"]
+    assert row(out, TODAY)["done"] == ["wall_pushup"]
     assert out["week"][0]["done_days"] == 1
 
 
@@ -53,9 +62,44 @@ def test_target_falls_back_to_the_exercise_default(db):
     assert out["week"][1]["target_days"] >= 1
 
 
-def test_days_before_the_plan_are_marked(db):
+def test_the_first_week_starts_on_the_approval_day(db):
     out = progress.progress(db, plan_given(db, on=date(2026, 12, 7)), TODAY)
-    assert [d["in_plan"] for d in out["days"]] == [False] * 4 + [True] * 3
+    assert out["week_number"] == 1 and out["days"][0]["date"] == "2026-12-07" and out["earlier"] == []
+    assert [d["future"] for d in out["days"]] == [False] * 3 + [True] * 4
+    assert [d["can_mark"] for d in out["days"]] == [True] * 3 + [False] * 4
+
+
+def test_each_day_lists_its_exercises_from_the_timetable(db):
+    out = progress.progress(db, plan_given(db), TODAY)
+    push = out["schedule"]["wall_pushup"]
+    assert len(push) == 3 and not any(d + 1 in push for d in push)  # strength: never two days in a row
+    assert len(out["schedule"]["walk"]) == 5
+    for d in out["days"]:
+        assert ("wall_pushup" in d["scheduled"]) == (d["day_no"] in push)
+
+
+def test_an_extra_day_counts_up_to_the_target(db):
+    plan = plan_given(db)
+    days = progress.progress(db, plan, TODAY)["days"]  # week 2: 8-14 Dec
+    on = next(d["date"] for d in days if "wall_pushup" in d["scheduled"] and not d["future"])
+    off = next(d["date"] for d in days if "wall_pushup" not in d["scheduled"] and not d["future"])
+    progress.set_done(db, plan, "wall_pushup", date.fromisoformat(on), TODAY, True)  # a planned day
+    progress.set_done(db, plan, "wall_pushup", date.fromisoformat(off), TODAY, True)  # an extra day
+    w = progress.progress(db, plan, TODAY)["week"][1]
+    assert (w["done_days"], w["extra_days"], w["counted"], w["target_days"]) == (2, 1, 2, 3)
+    for n in range(3, 8):  # more extra days than the target: never above it
+        progress.set_done(db, plan, "wall_pushup", date(2026, 12, n), date(2026, 12, 9), True)
+    w = progress.progress(db, plan, TODAY)["week"][1]
+    assert w["done_days"] == 2  # 3-7 Dec are last week: they don't count this week
+    assert row(progress.progress(db, plan, TODAY), date(2026, 12, 5))["done"] == ["wall_pushup"]
+
+
+def test_a_new_week_starts_empty_and_last_weeks_ticks_stay(db):
+    plan = plan_given(db)
+    progress.set_done(db, plan, "walk", date(2026, 12, 7), TODAY, True)  # Day 7 of week 1
+    out = progress.progress(db, plan, TODAY)
+    assert out["week"][0]["done_days"] == 0 and out["active_days"] == 1
+    assert row(out, date(2026, 12, 7))["can_mark"]  # still within the last 7 days
 
 
 @pytest.mark.parametrize("kind, day, message", [
@@ -155,7 +199,9 @@ def test_editing_the_plan_keeps_its_id_and_the_ticks(db):
     assert [e["activity_type"] for e in plan.exercises] == ["walk", "calf_raise"] and plan.instructions == "Twice a day."
     assert {c["note"] for c in edit.changes} == {"Dose changed", "Added", "Removed"}
     assert [e["activity_type"] for e in edit.before["exercises"]] == ["walk", "wall_pushup"]
-    assert progress.progress(db, plan, TODAY)["days"][-1]["done"] == ["walk"]  # the tick carried on
+    out = progress.progress(db, plan, TODAY)
+    assert row(out, TODAY)["done"] == ["walk"]  # the tick carried on
+    assert len(out["schedule"]["calf_raise"]) == 3  # the timetable is rebuilt from the same Day 1
     assert plans.last_edit(db, plan)["by"] == "Dr. Rao"
 
 
