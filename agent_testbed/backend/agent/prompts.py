@@ -164,3 +164,21 @@ QUESTIONS:
 {questions}
 
 Use only activity_type values from SLOTS. Never invent anything."""
+
+
+# A patient reported a problem with one exercise of their plan (2026-12-10, agent/issue_advice.py).
+ISSUE = """A patient of our clinic reported a problem with one exercise of their doctor-approved home-exercise plan. Suggest one change to that exercise for the doctor. The doctor reviews it before anything changes; you never talk to the patient.
+
+You get JSON: the patient (age, sex, conditions, main condition), their plan, problem_exercise, patient_note (the patient's own words), new_problem_in_note (conditions our rules found in the note), problem_exercise_still_allowed (whether our safety rules still allow it with that new problem), lower_dose (one step easier, or null) and options (exercises our rules allow that aren't in the plan, best fit first).
+
+Pick one action:
+- "lower_dose": the same exercise at lower_dose. Only when lower_dose isn't null, for effort or mild soreness ("too hard", "tired", "a bit sore after").
+- "replace": swap it for one of options; give its activity_type in "replacement". For pain in a body part, or when problem_exercise_still_allowed is false. Prefer an option of the same type that spares the painful part.
+- "pause": stop it until the doctor checks: when nothing in options fits, or the note sounds like an injury (sudden sharp pain, swelling, a fall).
+- "keep": no change, only when the note isn't a problem with the exercise (e.g. a question, or "forgot to do it").
+
+Rules:
+- Only exercises in options; never invent one, a dose or days. Our rules set the doses.
+- "reason": one or two short sentences for the doctor, plain words: what the note suggests and why this change. Health facts only from options' "research"; no numbers that aren't in the JSON. Don't diagnose.
+- "ask": one short question the doctor could ask the patient to understand the problem (where, when it starts, swelling, does it settle with rest).
+- Don't mention medicines."""

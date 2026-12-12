@@ -11,7 +11,7 @@ from agent import main as agent_main
 from store import messages as message_store
 from store.models import ChatThread
 
-THREAD = "doctor:doc-1:pat-1"
+THREAD = "chat:pat-1"
 
 
 @pytest.fixture
@@ -32,7 +32,7 @@ def flaky(db, monkeypatch):
 
 
 def save(tries=3):
-    return agent_main.save_turn(THREAD, "pat-1", "doc-1", "How is his BP?", "130/80 on 17 Sep.", {}, tries=tries,
+    return agent_main.save_turn(THREAD, "pat-1", "How is his BP?", "130/80 on 17 Sep.", {}, tries=tries,
                                 wait=0)
 
 
@@ -101,5 +101,5 @@ def test_each_turn_prunes_its_own_chat(monkeypatch):
     monkeypatch.setattr(agent_main, "checkpointer", fake)
     monkeypatch.setattr(agent_main.graph, "invoke", lambda *a, **k: {"messages": [AIMessage(content="Fine.")]})
     monkeypatch.setattr(agent_main, "save_turn", lambda *a, **k: True)
-    out = agent_main.run_turn("pat-1", "doc-1", "How is he?", THREAD)
+    out = agent_main.run_turn("pat-1", "How is he?", THREAD)
     assert out["reply"] == "Fine." and fake.pruned == [THREAD]

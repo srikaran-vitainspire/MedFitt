@@ -197,3 +197,90 @@ details summary { cursor: pointer; margin: 6px 0; }
   .chat-window { right: 8px; bottom: 8px; width: calc(100vw - 16px); height: calc(100vh - 16px); }
   .chat-fab { right: 12px; bottom: 12px; }
 }
+
+/* Patient: How are you feeling? with an exercise; doctor: the reported problems (2026-12-09) */
+.issue-link { align-self: flex-start; margin-top: 8px; font-size: 15px; color: var(--warn) !important; text-decoration: underline; }
+.issue-form { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.issue-form textarea { width: 100%; box-sizing: border-box; font-size: 17px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.issue-actions { display: flex; align-items: center; gap: 12px; }
+.issue-send { font-size: 17px; font-weight: 600; padding: 10px 16px; border-radius: 10px; cursor: pointer;
+              border: 2px solid var(--warn); background: var(--warn); color: #fff; }
+.issue-send:disabled { opacity: 0.6; cursor: default; }
+.issue-sent { margin: 8px 0 0; font-size: 15px; color: var(--warn); background: #fff4e0; border-radius: 8px; padding: 6px 10px; }
+.plan-issues { margin-top: 12px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: 8px; background: #fff8ec; }
+.plan-issues .row-item { margin-top: 4px; }
+.plan-issues.all-resolved { border-color: var(--line); background: #f6f8fa; }
+.issue-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.issue-row.resolved { opacity: 0.65; }
+.issue-sent.resolved { color: var(--good); background: #f3faf5; }
+.plan-editor { margin-top: 8px; }
+
+/* Weekly timetable (2026-12-10): the plan's week starts on its approval day. */
+.week-day.future .dot { background: none; border-style: dashed; color: var(--muted); }
+.week-day.future { opacity: 0.6; cursor: default; }
+.week-day.rest .dot { background: none; color: var(--muted); }
+.week-title { margin: 4px 0 8px; }
+.earlier { margin: 4px 0 8px; }
+.week-strip.short { grid-template-columns: repeat(7, 1fr); }
+.whole-week { margin-top: 8px; }
+.whole-week summary { cursor: pointer; color: var(--primary); font-size: 16px; }
+.week-table { overflow-x: auto; margin-top: 8px; }
+.week-table table { border-collapse: collapse; width: 100%; }
+.week-table th, .week-table td { text-align: center; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.week-table td.name { text-align: left; white-space: normal; }
+.week-table .on { color: var(--primary); }
+.week-table .today { background: #eef4ff; }
+.week-table.small { font-size: 13px; }
+.list-title { font-size: 20px; margin: 20px 0 8px; }
+.list-title.other { color: var(--muted); }
+.ex-card.not-today { opacity: 0.85; }
+.your-days { font-weight: 600; margin: 4px 0; }
+.week-plan { margin: 12px 0; }
+.progress-table .tick.extra, .legend .tick.extra { color: var(--primary); }
+.progress-table .missed { color: var(--warn); font-weight: 700; }
+.progress-table .today { background: #eef4ff; }
+
+/* Problems reported by the patient: warning and suggested change (2026-12-10). */
+.issue-block { padding: 6px 0; border-top: 1px solid var(--line); }
+.issue-block:first-of-type { border-top: none; }
+.issue-warning { color: #b42318; font-weight: 600; margin: 4px 0; }
+.suggestion { margin: 6px 0 2px 12px; padding: 8px 10px; border-left: 3px solid var(--primary); background: #f5f8ff; border-radius: 4px; display: flex; flex-direction: column; gap: 4px; }
+.suggestion.warning { border-left-color: #b42318; background: #fff4f2; }
+.suggestion.doctor { border-left-color: var(--warn); background: #fff8eb; }
+.suggestion .actions { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+.suggestion-applied { color: var(--primary); font-weight: 600; }
+.issue-warning-patient { color: #fff; background: #b42318; padding: 12px; border-radius: 8px; font-size: 17px; font-weight: 600; margin: 8px 0; }
+
+/* P1 (2026-12-10): a coming day of this plan-week, opened to look. */
+.week-day.future { cursor: pointer; }
+.week-day.future.on { opacity: 1; }
+.week-day.future.on .dot { border-color: var(--primary); color: var(--primary); }
+.future-note { color: var(--primary); font-weight: 600; margin: 0 0 8px; }
+
+/* D2 (2026-12-10): the exercise an applied suggestion changed, in the plan editor. */
+.exercise.suggested {
+  border: 2px solid var(--primary);
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+}
+.suggested-tag {
+  margin: 0 0 4px;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* P4 (2026-12-10): yesterday's planned exercises not marked done. */
+.missed-card { border: 2px solid #f5b544; background: #fff8eb; border-radius: 12px; padding: 12px 16px; margin: 12px 0; }
+.missed-card h2 { font-size: 19px; margin: 0 0 8px; }
+.missed-card ul { list-style: none; padding: 0; margin: 0; }
+.missed-card li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+                  gap: 8px; padding: 6px 0; font-size: 18px; }
+.missed-btn { font-size: 17px; font-weight: 600; padding: 10px 16px; border-radius: 10px; cursor: pointer;
+              border: 2px solid var(--good); background: #fff; color: var(--good); }
+.missed-btn:disabled { opacity: 0.6; cursor: default; }
+
+/* P2 (2026-12-10): the plan's instructions as coloured bullets. */
+.plan-bullets { list-style: none; padding: 0; margin: 12px 0; font-size: 18px; line-height: 1.45; }
+.plan-bullets li { padding: 8px 12px; margin: 6px 0; border-radius: 8px; border-left: 5px solid #d0d7de; background: #f6f8fa; }
+.plan-bullets li.pb-warning { border-left-color: #b42318; background: #fdecea; color: #7a1a12; font-weight: 600; }
+.plan-bullets li.pb-caution { border-left-color: #e08a00; background: #fff4e0; color: #6b4200; }
+.plan-bullets li.pb-effort { border-left-color: var(--primary); background: #eaf2fe; color: #0b3d91; }

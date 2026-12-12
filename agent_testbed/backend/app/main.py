@@ -1,5 +1,7 @@
-"""Agent testbed API. No login: a doctor picks a patient and asks the agent
-about them; a patient only sees the plan a doctor approved.
+"""Agent testbed API. No login: a doctor enters a patient ID and asks the agent
+about them; a patient only sees the plan a doctor approved. The portal
+(2026-12-09): no doctor is chosen, every doctor gets the same screen, and what
+they do is saved as by store.models.PORTAL.
 
     uvicorn app.main:app --port 8001 --reload --reload-dir app --reload-dir agent --reload-dir store
 """
@@ -11,11 +13,13 @@ from contextlib import asynccontextmanager
 from datetime import date
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from agent import issue_advice
+from agent.conditions import load_reference
 from agent.draft import generate_plan
 from agent.main import AgentUnavailable, close_memory, open_memory, prune_memory, run_turn
 from app import patient_api
@@ -30,8 +34,9 @@ from store import main_condition as main_store
 from store import messages as message_store
 from store import plans as plan_store
 from store import progress as progress_store
+from store import schedule as schedule_store
 from store.db import session
-from store.models import Assessment, Case, PlanProposal
+from store.models import PORTAL, Assessment, Case, ExerciseIssue, Plan, PlanProposal
 from store.seed import init_store
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -114,30 +119,28 @@ def patient_context(patient_id: str):
 
 class ChatIn(BaseModel):
     patient_id: str
-    doctor_id: str = Field(min_length=1)
     message: str = Field(min_length=1, max_length=2000)
     thread_id: str | None = None  # fix 18a: which chat; none = the one used last
 
 
 class NewChatIn(BaseModel):
     patient_id: str
-    doctor_id: str = Field(min_length=1)
 
 
-def _check_chat(db, thread: str, doctor_id: str, patient_id: str) -> None:
-    if not chat_store.belongs(db, thread, doctor_id, patient_id):
-        raise HTTPException(404, "This chat isn't this doctor's chat with this patient.")
+def _check_chat(db, thread: str, patient_id: str) -> None:
+    if not chat_store.belongs(db, thread, patient_id):
+        raise HTTPException(404, "This chat isn't a chat about this patient.")
 
 
 @app.post("/chat")
 def chat(body: ChatIn):
-    """A doctor asks the agent about one of their patients, in the given chat
-    or else the one used last."""
+    """A doctor asks the agent about the patient, in the given chat or else
+    the one used last."""
     if body.thread_id:
         with session() as db:
-            _check_chat(db, body.thread_id, body.doctor_id, body.patient_id)
+            _check_chat(db, body.thread_id, body.patient_id)
     try:
-        return run_turn(body.patient_id, body.doctor_id, body.message.strip(), body.thread_id or None)
+        return run_turn(body.patient_id, body.message.strip(), body.thread_id or None)
     except AgentUnavailable as exc:
         raise HTTPException(503, str(exc))
     except ValueError as exc:  # unknown patient
@@ -145,21 +148,21 @@ def chat(body: ChatIn):
 
 
 @app.get("/chat/history")
-def chat_history(patient_id: str, doctor_id: str, thread_id: str | None = None):
+def chat_history(patient_id: str, thread_id: str | None = None):
     """A chat's messages, oldest first, so a reload shows it again: the given
     chat, else the one used last."""
     with session() as db:
         if thread_id:
-            _check_chat(db, thread_id, doctor_id, patient_id)
-        return message_store.history(db, thread_id or chat_store.current(db, doctor_id, patient_id))
+            _check_chat(db, thread_id, patient_id)
+        return message_store.history(db, thread_id or chat_store.current(db, patient_id))
 
 
 @app.get("/chats")
-def list_chats(patient_id: str, doctor_id: str):
-    """Fix 18a: this doctor's chats about this patient, the one used last
-    first: {thread_id, title, questions, started_at, last_at}."""
+def list_chats(patient_id: str):
+    """Fix 18a: the chats about this patient (shared by every doctor), the one
+    used last first: {thread_id, title, questions, started_at, last_at}."""
     with session() as db:
-        return chat_store.list_chats(db, doctor_id, patient_id)
+        return chat_store.list_chats(db, patient_id)
 
 
 @app.post("/chats")
@@ -167,13 +170,12 @@ def new_chat(body: NewChatIn):
     """Fix 18a, "New chat": starts a chat that becomes the current one. If the
     current chat has no questions yet, that one is returned instead."""
     with session() as db:
-        return chat_store.start(db, body.doctor_id, body.patient_id)
+        return chat_store.start(db, body.patient_id)
 
 
 # ── The agent's own data: plans, drafts, cases (temporary database) ──────────
 
 class AssessIn(BaseModel):
-    doctor_id: str = Field(min_length=1)
     # How far back readings count: the default, or older ones the doctor includes.
     reading_days: Literal[plan_store.READING_DAY_CHOICES] = plan_store.READING_DAYS
 
@@ -184,7 +186,7 @@ def assess(patient_id: str, body: AssessIn):
     then draft a plan for the doctor to review. Severe: a "doctor must write
     the plan" item with no exercises. Returns {assessment, draft}."""
     try:
-        return generate_plan(patient_id, body.doctor_id, body.reading_days)
+        return generate_plan(patient_id, PORTAL, body.reading_days)
     except ValueError as exc:  # unknown patient
         raise HTTPException(404, str(exc))
 
@@ -201,7 +203,8 @@ def approved_plan(patient_id: str):
     (never a draft, the conditions or the assessment)."""
     with session() as db:
         plan = plan_store.latest_plan(db, patient_id)
-        doctor = clinic.doctor_name(plan.doctor_id) if plan else None
+        # Plans approved in the portal have no doctor ID: the page says "your doctor".
+        doctor = clinic.doctor_name(plan.doctor_id) if plan and plan.doctor_id != PORTAL else None
         return {"plan": plan_store.patient_plan(db, plan, doctor)}
 
 
@@ -241,6 +244,90 @@ def mark_progress(patient_id: str, body: ProgressIn):
         return {"progress": progress_store.progress(db, plan, today)}
 
 
+class IssueIn(BaseModel):
+    plan_id: str
+    activity_type: str
+    note: str = Field(min_length=1, max_length=progress_store.ISSUE_LENGTH)
+    today: str | None = None  # the patient's own date
+
+
+@app.post("/patients/{patient_id}/issues", status_code=201)
+def report_issue(patient_id: str, body: IssueIn, background: BackgroundTasks):
+    """The patient reports a problem with one exercise of their latest plan.
+    2026-12-10: warning signs in the note are found by the rules at once (the
+    patient sees a fixed warning); the suggested change for the doctor is made
+    after the answer is sent (one AI call), so the patient doesn't wait."""
+    with session() as db:
+        plan = plan_store.latest_plan(db, patient_id)
+        if plan is None:
+            raise HTTPException(404, "No approved plan for this patient.")
+        if plan.id != body.plan_id:
+            raise HTTPException(409, "Your doctor has changed your plan. Please refresh the page.")
+        signs = issue_advice.warning_signs(load_reference(db), body.note)
+        try:
+            issue = progress_store.report_issue(db, plan, body.activity_type, body.note,
+                                                progress_store.patient_today(body.today), warning=signs)
+        except progress_store.ProgressError as e:
+            raise HTTPException(400, str(e))
+        out = {"issues": progress_store.issues(db, patient_id)}
+    background.add_task(_suggest_issue, issue.id)
+    return out
+
+
+def _suggest_issue(issue_id: str) -> None:
+    """The suggested change for one reported problem (after the patient's answer is sent)."""
+    try:
+        with session() as db:
+            issue_advice.run(db, issue_id)
+    except Exception:
+        logging.getLogger(__name__).exception("Issue suggestion not saved for issue %s", issue_id)
+
+
+@app.post("/patients/{patient_id}/issues/{issue_id}/suggest")
+def suggest_issue(patient_id: str, issue_id: str):
+    """Make the suggested change again (the doctor's "Suggest again", or a problem reported before 2026-12-10)."""
+    with session() as db:
+        issue = db.get(ExerciseIssue, issue_id)
+        if issue is None or issue.patient_id != patient_id:
+            raise HTTPException(404, "Problem not found for this patient.")
+        issue_advice.run(db, issue_id)
+        return {"issues": progress_store.issues(db, patient_id)}
+
+
+@app.get("/patients/{patient_id}/issues")
+def exercise_issues(patient_id: str):
+    """Every problem the patient reported with an exercise, newest first (for the doctor and the patient)."""
+    with session() as db:
+        return {"issues": progress_store.issues(db, patient_id)}
+
+
+class ResolveIn(BaseModel):
+    resolved: bool = True
+
+
+@app.post("/patients/{patient_id}/issues/{issue_id}/resolve")
+def resolve_issue(patient_id: str, issue_id: str, body: ResolveIn):
+    """The doctor marks a reported problem resolved (or open again)."""
+    with session() as db:
+        try:
+            progress_store.set_resolved(db, patient_id, issue_id, body.resolved)
+        except progress_store.ProgressError as e:
+            raise HTTPException(404, str(e))
+        return {"issues": progress_store.issues(db, patient_id)}
+
+
+@app.post("/patients/{patient_id}/issues/{issue_id}/suggestion/dismiss")
+def dismiss_suggestion(patient_id: str, issue_id: str):
+    """The doctor dismisses the suggested change (the problem itself stays open until resolved)."""
+    with session() as db:
+        issue = db.get(ExerciseIssue, issue_id)
+        if issue is None or issue.patient_id != patient_id or not issue.suggestion:
+            raise HTTPException(404, "No suggestion for this problem.")
+        issue.suggestion = {**issue.suggestion, "dismissed": True}  # a new dict, so the JSON change is saved
+        db.flush()
+        return {"issues": progress_store.issues(db, patient_id)}
+
+
 @app.get("/patients/{patient_id}/agent")
 def agent_data(patient_id: str):
     """The patient's approved plan, the draft waiting for a doctor (with the
@@ -248,20 +335,20 @@ def agent_data(patient_id: str):
     with session() as db:
         pending = plan_store.pending_proposal(db, patient_id)
         assessment = db.get(Assessment, pending.assessment_id) if pending and pending.assessment_id else None
-        return {"plan": plan_store.plan_dict(plan_store.latest_plan(db, patient_id)),
+        plan = plan_store.latest_plan(db, patient_id)
+        return {"plan": plan and {**plan_store.plan_dict(plan), "last_edit": plan_store.last_edit(db, plan)},
                 "pending": plan_store.proposal_dict(pending, full=True),
                 "assessment": assessment_store.assessment_dict(assessment),
                 "open_case": case_store.case_dict(case_store.open_case(db, patient_id))}
 
 
 @app.get("/review-queue")
-def review_queue(doctor_id: str):
-    """Drafts this doctor generated that are waiting for review, oldest first."""
+def review_queue():
+    """Drafts waiting for review, every patient's, oldest first. Age and sex
+    come from the assessment (saved when the plan was generated), so there is
+    no call to the patient service for each patient in the queue."""
     with session() as db:
-        items = plan_store.review_queue(db, doctor_id)
-    briefs = clinic.patient_briefs([i["patient_id"] for i in items])
-    return [{**i, "age": briefs.get(i["patient_id"], {}).get("age"), "sex": briefs.get(i["patient_id"], {}).get("sex")}
-            for i in items]
+        return plan_store.review_queue(db)
 
 
 @app.get("/review-summary")
@@ -324,7 +411,6 @@ def condition_buttons(patient_id: str, conditions: str = ""):
 
 
 class CrossIn(BaseModel):
-    doctor_id: str = Field(min_length=1)
     code: str = Field(min_length=1, max_length=64)
     crossed: bool  # true: cross out (no longer active); false: uncross
 
@@ -336,14 +422,13 @@ def cross_condition(patient_id: str, body: CrossIn):
     doctor or when a later visit records the condition again."""
     with session() as db:
         try:
-            crossed_store.set_crossed(db, patient_id, body.code, body.doctor_id, body.crossed)
+            crossed_store.set_crossed(db, patient_id, body.code, PORTAL, body.crossed)
         except ValueError as exc:  # a "refer" condition: a doctor must write the plan
             raise HTTPException(422, str(exc))
         return {"crossed": crossed_store.snapshot(_crossed_for(db, patient_id))}
 
 
 class MainIn(BaseModel):
-    doctor_id: str = Field(min_length=1)
     codes: list[str]  # [] = back to the record's main conditions
 
 
@@ -355,7 +440,7 @@ def choose_main(patient_id: str, body: MainIn):
     per action."""
     with session() as db:
         try:
-            main_store.set_main(db, patient_id, body.codes, body.doctor_id)
+            main_store.set_main(db, patient_id, body.codes, PORTAL)
         except ValueError as exc:
             raise HTTPException(422, str(exc))
         return {"ok": True}
@@ -380,15 +465,24 @@ def check_plan(body: CheckIn):
     """Small warnings for a doctor's edit, per exercise. They never block."""
     with session() as db:
         active = crossed_store.active(body.conditions, _crossed_for(db, body.patient_id)) if body.conditions else []
-        return {"warnings": plan_store.doctor_warnings(db, [e.model_dump() for e in body.exercises], active,
-                                                       _readings_for(db, body.patient_id), card_codes=body.conditions)}
+        exercises = [e.model_dump() for e in body.exercises]
+        return {"warnings": plan_store.doctor_warnings(db, exercises, active,
+                                                       _readings_for(db, body.patient_id), card_codes=body.conditions),
+                # 2026-12-10: the weekly timetable of the edit, {activity_type: [plan days 1..7]}
+                "schedule": schedule_store.schedule_for(db, exercises)}
 
 
 class ReviewIn(BaseModel):
-    doctor_id: str
+    # The portal: no login, so the doctor may type their name (optional, not checked).
+    reviewer_name: str | None = Field(default=None, max_length=100)
     instructions: str | None = Field(default=None, max_length=4000)
     exercises: list[ExerciseIn] | None = None  # the doctor's edit; None keeps the draft's
     note: str | None = Field(default=None, max_length=1000)
+
+
+def _name(body: ReviewIn) -> str | None:
+    """The name the doctor typed, on one line; None if left empty."""
+    return " ".join((body.reviewer_name or "").split()) or None
 
 
 def _pending(db, proposal_id: str) -> PlanProposal:
@@ -413,8 +507,8 @@ def approve_proposal(proposal_id: str, body: ReviewIn):
                 exercises = plan_store.doctor_exercises(db, [e.model_dump() for e in body.exercises])
             except ValueError as exc:
                 raise HTTPException(422, str(exc))
-        plan = plan_store.approve(db, p, body.doctor_id, instructions, exercises, body.note,
-                                  crossed_store.snapshot(_crossed_for(db, p.patient_id)))
+        plan = plan_store.approve(db, p, PORTAL, instructions, exercises, body.note,
+                                  crossed_store.snapshot(_crossed_for(db, p.patient_id)), _name(body))
         return {"plan": plan_store.plan_dict(plan)}
 
 
@@ -424,8 +518,36 @@ def reject_proposal(proposal_id: str, body: ReviewIn):
         raise HTTPException(422, "Give a reason for rejecting")
     with session() as db:
         p = _pending(db, proposal_id)
-        plan_store.reject(p, body.doctor_id, body.note.strip())
+        plan_store.reject(p, PORTAL, body.note.strip(), _name(body))
         return {"status": p.status}
+
+
+class PlanEditIn(BaseModel):
+    reviewer_name: str | None = Field(default=None, max_length=100)
+    instructions: str = Field(min_length=1, max_length=4000)
+    exercises: list[ExerciseIn]
+
+
+@app.post("/plans/{plan_id}/edit")
+def edit_plan(plan_id: str, body: PlanEditIn):
+    """The doctor changes the patient's current plan in place (2026-12-09).
+    Like approving a draft, only input errors are refused; the grid only warns."""
+    with session() as db:
+        plan = db.get(Plan, plan_id)
+        if plan is None:
+            raise HTTPException(404, "Plan not found")
+        if plan_store.latest_plan(db, plan.patient_id).id != plan.id:
+            raise HTTPException(409, "This is no longer the patient's current plan. Reload the page.")
+        instructions = body.instructions.strip()
+        if not instructions:
+            raise HTTPException(422, "Write the instructions for the patient")
+        try:
+            exercises = plan_store.doctor_exercises(db, [e.model_dump() for e in body.exercises])
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
+        name = " ".join((body.reviewer_name or "").split()) or None
+        plan_store.edit_plan(db, plan, instructions, exercises, PORTAL, name)
+        return {"plan": {**plan_store.plan_dict(plan), "last_edit": plan_store.last_edit(db, plan)}}
 
 
 @app.post("/cases/{case_id}/close")
@@ -434,5 +556,5 @@ def close_case(case_id: str, body: ReviewIn):
         case = db.get(Case, case_id)
         if case is None:
             raise HTTPException(404, "Case not found")
-        case_store.close_case(case, body.doctor_id, (body.note or "").strip() or None)
+        case_store.close_case(case, PORTAL, (body.note or "").strip() or None)
         return {"status": case.status}

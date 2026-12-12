@@ -1,4 +1,4 @@
-"""The agent graph: a doctor asks about one of their patients.
+"""The agent graph: a doctor asks about one patient.
 
   load_context (clinic record, no AI) → agent ⇄ tools (looks things up, then answers)
 
@@ -23,6 +23,7 @@ from agent.state import AgentState
 from store import chats as chat_store
 from store import messages as message_store
 from store.db import SCHEMA, psycopg_url, session
+from store.models import PORTAL
 
 __all__ = ["AgentUnavailable", "close_memory", "graph", "open_memory", "prune_memory", "run_turn"]
 
@@ -100,29 +101,23 @@ def build_graph(checkpointer=checkpointer):
 graph = build_graph()
 
 
-# UNUSED since fix 18 (step 8 clean-up, 2026-12-08): replaced by store.chats (fix 18a). Kept commented out for reference.
-# def thread_id(patient_id: str, doctor_id: str) -> str:
-#     """The first chat of a doctor and patient (fix 18a: later ones come from store.chats)."""
-#     return chat_store.legacy_id(doctor_id, patient_id)
-
-
-
-def run_turn(patient_id: str, doctor_id: str, message: str, thread: str | None = None) -> dict:
-    """One question in a chat: the given one (app.main has checked it is this
-    doctor's chat with this patient), else the one used last (fix 18a)."""
+def run_turn(patient_id: str, message: str, thread: str | None = None) -> dict:
+    """One question in a chat: the given one (app.main has checked it is a
+    chat about this patient), else the one used last (fix 18a). The portal
+    (2026-12-09): no doctor is chosen, so a patient's chats are shared."""
     if thread is None:
         with session() as db:
-            thread = chat_store.current(db, doctor_id, patient_id)
-    state = graph.invoke({"messages": [HumanMessage(content=message)], "patient_id": patient_id,
-                          "doctor_id": doctor_id}, {"configurable": {"thread_id": thread}})
+            thread = chat_store.current(db, patient_id)
+    state = graph.invoke({"messages": [HumanMessage(content=message)], "patient_id": patient_id},
+                         {"configurable": {"thread_id": thread}})
     reply = state["messages"][-1].content
     decision = {"conditions": state.get("conditions", []), "looked_up": nodes.looked_up(state["messages"])}
-    saved = save_turn(thread, patient_id, doctor_id, message, reply, decision)
+    saved = save_turn(thread, patient_id, message, reply, decision)
     prune_memory([thread])  # bug #4: keep only this chat's latest copy
     return {"reply": reply, "thread_id": thread, "saved": saved, **decision}
 
 
-def save_turn(thread: str, patient_id: str, doctor_id: str, message: str, reply: str, decision: dict,
+def save_turn(thread: str, patient_id: str, message: str, reply: str, decision: dict,
               tries: int = SAVE_TRIES, wait: float = 1.0) -> bool:
     """Bug #3: the AI's memory (the checkpoint) is already saved by now; save
     the chat log the screen shows too, retrying a brief database failure. One
@@ -132,8 +127,8 @@ def save_turn(thread: str, patient_id: str, doctor_id: str, message: str, reply:
     for attempt in range(1, tries + 1):
         try:
             with session() as db:
-                message_store.save_turn(db, thread, "doctor", patient_id, doctor_id, message, reply, decision)
-                chat_store.touch(db, thread, doctor_id, patient_id, message)
+                message_store.save_turn(db, thread, "doctor", patient_id, PORTAL, message, reply, decision)
+                chat_store.touch(db, thread, patient_id, message)
             return True
         except Exception as exc:
             if attempt == tries:

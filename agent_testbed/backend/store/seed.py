@@ -18,7 +18,7 @@ from pathlib import Path
 from sqlalchemy import text
 
 from store.cards import parse_leave_out
-from store import chats, reference
+from store import reference
 from store.db import SCHEMA, Base, engine, session
 from store.models import (AskQuestion, Condition, ConditionCard, ConditionAlias, Exercise, ReadingRule, SafetyRule, TimeWindow,
                           WarningComplaint)
@@ -55,6 +55,15 @@ ADDED_COLUMNS = (
     f'ALTER TABLE "{SCHEMA}".plan_proposals ADD COLUMN IF NOT EXISTS crossed_out JSON',
     f'ALTER TABLE "{SCHEMA}".plans ADD COLUMN IF NOT EXISTS crossed_out JSON',
     f'ALTER TABLE "{SCHEMA}".plan_proposals ADD COLUMN IF NOT EXISTS main_condition JSON',  # fix 19
+    f'ALTER TABLE "{SCHEMA}".plan_proposals ADD COLUMN IF NOT EXISTS reviewer_name VARCHAR(100)',  # the portal
+    f'ALTER TABLE "{SCHEMA}".plans ADD COLUMN IF NOT EXISTS reviewer_name VARCHAR(100)',  # the portal
+    f'ALTER TABLE "{SCHEMA}".assessments ADD COLUMN IF NOT EXISTS age INTEGER',  # the review queue
+    f'ALTER TABLE "{SCHEMA}".assessments ADD COLUMN IF NOT EXISTS sex VARCHAR(16)',  # the review queue
+    f'ALTER TABLE "{SCHEMA}".exercise_issues ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ',  # resolved mark
+    f'ALTER TABLE "{SCHEMA}".assessments ADD COLUMN IF NOT EXISTS bmi DOUBLE PRECISION',  # issue suggestions
+    f'ALTER TABLE "{SCHEMA}".exercise_issues ADD COLUMN IF NOT EXISTS warning JSON',  # issue warning signs
+    f'ALTER TABLE "{SCHEMA}".exercise_issues ADD COLUMN IF NOT EXISTS suggestion JSON',  # issue suggestion
+    f'ALTER TABLE "{SCHEMA}".exercise_issues ADD COLUMN IF NOT EXISTS suggestion_status VARCHAR(16)',
 )
 
 
@@ -89,11 +98,6 @@ def init_store() -> None:
         db.add_all(AskQuestion(who=r["who"].strip(), question=r["question"].strip(), **ask_flags(r, exercises))
                    for r in _rows("ask_before_approving.csv") if r.get("question"))
         db.add_all(ConditionCard(**c) for c in condition_cards(conditions, exercises))
-    # Fix 18a: chats saved before chat_threads existed get a row, so they show in the list.
-    with session() as db:
-        added = chats.import_old(db)
-    if added:
-        log.info("Chats from before fix 18a listed: %d", added)
 
 
 def ask_flags(r: dict, exercises: dict) -> dict:
