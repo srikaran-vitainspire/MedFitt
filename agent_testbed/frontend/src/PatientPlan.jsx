@@ -19,7 +19,7 @@ import WeekTable, { daysText } from "./WeekTable.jsx";
 // Missed yesterday (2026-12-10, P4): a card lists yesterday's planned
 // exercises not marked done, each with "I did it, mark it now" (saved for yesterday).
 //
-// Problems (2026-12-09): under each exercise a small "Report a problem" link;
+// Problems (2026-12-09): under each exercise a small "How are you feeling?" link;
 // the note goes to the doctor (Doctor tab) with the date and the exercise.
 
 // The phone's own date as YYYY-MM-DD (not UTC: patients are in India).
@@ -221,7 +221,7 @@ export default function PatientPlan({ patientId }) {
           </div>
         ) : (
           <button type="button" className="link issue-link" onClick={() => openReport(e.activity_type)}>
-            Report a problem
+            How are you feeling?
           </button>
         )}
       </section>

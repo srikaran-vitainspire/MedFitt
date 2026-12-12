@@ -198,7 +198,7 @@ details summary { cursor: pointer; margin: 6px 0; }
   .chat-fab { right: 12px; bottom: 12px; }
 }
 
-/* Patient: report a problem with an exercise; doctor: the reported problems (2026-12-09) */
+/* Patient: How are you feeling? with an exercise; doctor: the reported problems (2026-12-09) */
 .issue-link { align-self: flex-start; margin-top: 8px; font-size: 15px; color: var(--warn) !important; text-decoration: underline; }
 .issue-form { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .issue-form textarea { width: 100%; box-sizing: border-box; font-size: 17px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }

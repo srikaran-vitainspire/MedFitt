@@ -7,3 +7,4 @@ dist/
 
 # Raw Patient API answers: real patients' health data, kept local only
 testing/api_samples/
+exercise_videos/
