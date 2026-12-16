@@ -2,8 +2,14 @@
 
 First condition for the next phase (`EXERCISE_FIT_PLAN.md`). Researched
 2026-10-28 from published guidelines and meta-analyses (sources at the end).
-Part A is what the evidence says. Part B is what we propose for our app; it
-needs our decision and a clinician's review before it becomes rules.
+Part A is what the evidence says. Part B is what we proposed for our app.
+
+**Status (checked 2026-12-16): mostly built.** The BP bands (section 2) are
+in `backend/data/reading_rules.csv`; the new exercises (section 5: Wall Sit,
+Sit to Stand, Wall Push-up, March in Place, Slow Breathing) are in
+`activity_taxonomy.csv`; the weekly plan (section 1) is fix 14; 10 BP lines
+are in `exercise_benefits.csv`. Not built as a rule: medicines (section 6).
+Nothing here is clinically reviewed yet.
 
 Scope reminder: who may exercise at all is decided by a colleague. We decide
 what an eligible patient with high BP should do, and how much.

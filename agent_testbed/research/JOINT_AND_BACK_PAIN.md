@@ -2,8 +2,15 @@
 
 Researched 2026-11-17 for dashboard patient #32 (`bdbdc1f3`, `TESTING_CHECKLIST.md`
 Round 2). Same layout as `HYPERTENSION.md` and `DIABETES.md`: Part A is what
-the evidence says, Part B is what we propose (to decide; nothing is built).
-Sources at the end.
+the evidence says, Part B is what we proposed. Sources at the end.
+
+**Status (checked 2026-12-16): partly built.** Hand pain took option B: a
+supported `hand_pain` code with Fist Open, Finger Spread and Thumb Touch
+(and Towel Squeeze). Bare "arthritis" now goes to a doctor (section 5).
+Tingling stays a stop (section 1). 19 knee, hip, back and hand lines are in
+`exercise_benefits.csv`. Not checked here: whether the back-pain ranks and
+the stop line in section 3 were changed as proposed. Nothing here is
+clinically reviewed yet.
 
 Scope reminder: a colleague decides who may exercise; we decide what and how
 much. Our codes: `arthritis_knee` ("Knee pain"), `chronic_back_pain`,
