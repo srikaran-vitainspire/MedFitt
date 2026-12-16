@@ -73,8 +73,19 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <strong>Agent Testbed</strong>
-        <div className="toggle">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
+                 strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+            </svg>
+          </span>
+          <span>
+            <span className="brand-name">MedFit</span>
+            <span className="brand-sub">{mode === "doctor" ? "Clinician portal" : "Patient view"}</span>
+          </span>
+        </div>
+        <div className="toggle" role="group" aria-label="View as">
           {["patient", "doctor"].map((m) => (
             <button key={m} className={mode === m ? "on" : ""} onClick={() => switchMode(m)}>
               {m === "patient" ? "Patient" : "Doctor"}
@@ -82,7 +93,7 @@ export default function App() {
           ))}
         </div>
         <span className="spacer" />
-        <span className="small muted">Live clinic data · read-only · no login</span>
+        <span className="live small muted"><span className="live-dot" aria-hidden="true" />Live clinic data · read-only · no login</span>
       </header>
 
       <div className="pickers card">
@@ -106,33 +117,51 @@ export default function App() {
             )}
           </select>
         </label>
-        <label>
+        <label className="search-field">
           Find by patient id
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="first characters, or the full id" />
+          <span className="search-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                 strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="first characters, or the full id" />
+          </span>
         </label>
       </div>
       {error && <p className="error pad">{error}</p>}
-      {mode === "doctor" && <ReviewQueue version={version} current={patientId} onOpen={setPatientId} />}
-
-      {!patientId ? (
-        <p className="muted center">
-          {mode === "doctor"
-            ? "Paste the full patient id (or pick a patient) to chat or generate a plan."
-            : "Pick a patient to see the plan their doctor approved."}
-        </p>
-      ) : mode === "patient" ? (
-        <PatientPlan key={patientId} patientId={patientId} />
-      ) : (
-        // The plan covers the page; the chat is a button fixed at the bottom right.
-        <div className="doctor-page">
-          {/* key: a new panel per patient, so a late reply for the previous patient can't land here */}
-          <AgentPanel key={patientId} patientId={patientId} version={version} onChanged={bump} />
-          <details className="record">
-            <summary>Patient record (what the agent sees)</summary>
-            <ContextPanel key={patientId} patientId={patientId} />
-          </details>
-          <ChatWidget key={patientId} patientId={patientId} onReply={bump} />
+      {mode === "doctor" ? (
+        // The review queue as a sidebar (UI redesign, step 3); the plan fills the rest.
+        <div className="doctor-layout">
+          <ReviewQueue version={version} current={patientId} onOpen={setPatientId} />
+          <div className="doctor-main">
+            {!patientId ? (
+              <p className="muted center">Paste the full patient id (or pick a patient) to chat or generate a plan.</p>
+            ) : (
+              // The plan covers the page; the chat is a button fixed at the bottom right.
+              <div className="doctor-page">
+                {/* key: a new panel per patient, so a late reply for the previous patient can't land here */}
+                <AgentPanel key={`panel-${patientId}`} patientId={patientId} version={version} onChanged={bump} />
+                <details className="record">
+                  <summary>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <path d="M14 2v6h6M8 13h8M8 17h5" />
+                    </svg>
+                    Patient record (what the agent sees)
+                  </summary>
+                  <ContextPanel key={patientId} patientId={patientId} />
+                </details>
+                <ChatWidget key={`chat-${patientId}`} patientId={patientId} onReply={bump} />
+              </div>
+            )}
+          </div>
         </div>
+      ) : !patientId ? (
+        <p className="muted center">Pick a patient to see the plan their doctor approved.</p>
+      ) : (
+        <PatientPlan key={patientId} patientId={patientId} />
       )}
     </div>
   );
@@ -150,21 +179,27 @@ function ReviewQueue({ version, current, onOpen }) {
 
   if (!items.length) return null;
   return (
-    <div className="card queue">
-      <strong className="small">Drafts waiting for review ({items.length})</strong>
+    <aside className="queue" aria-label="Drafts waiting for review">
+      <div className="queue-head">
+        <span className="queue-title">Review queue</span>
+        <span className="queue-count">{items.length}</span>
+      </div>
       <div className="queue-items">
         {items.map((q) => (
           <button key={q.proposal_id} className={`queue-item ${q.patient_id === current ? "on" : ""}`}
                   onClick={() => onOpen(q.patient_id)}>
-            <span className={`badge sev-${q.severity}`}>{q.source === "doctor" ? "doctor must write" : q.severity}</span>
-            <span className="small">
-              #{q.patient_id.slice(0, 8)} · {q.age ?? "?"} {sexShort(q.sex)}
+            <span className="queue-row">
+              <strong>#{q.patient_id.slice(0, 8)}</strong>
+              <span className={`badge src-${q.source} sev-${q.severity}`}>
+                {q.source === "doctor" ? "doctor must write" : q.severity}
+              </span>
             </span>
+            <span className="small">{q.age ?? "?"} {sexShort(q.sex)}</span>
             <span className="small muted ellipsis">{q.problem || "—"}</span>
           </button>
         ))}
       </div>
-    </div>
+    </aside>
   );
 }
 
@@ -185,7 +220,11 @@ function ChatWidget({ patientId, onReply }) {
       </div>
       {!open && (
         <button type="button" className="chat-fab" onClick={() => setOpen(true)} title="Ask the AI about this patient">
-          💬 Ask AI
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 1 1 21 11.5z" />
+          </svg>
+          Ask AI
         </button>
       )}
     </>
@@ -285,20 +324,26 @@ function Chat({ patientId, onReply, onClose }) {
 
   return (
     <section className="chat card">
-      <div className="chat-head small muted">
-        <span>Asking about patient #{patientId.slice(0, 8)}</span>
+      <div className="chat-head">
+        <span className="chat-who">
+          <span className="chat-name">Ask AI</span>
+          <span className="chat-sub">About patient #{patientId.slice(0, 8)}</span>
+        </span>
         <span className="chat-actions">
-          <button type="button" className="link" disabled={busy || chats.length === 0}
+          <button type="button" className="chat-btn" disabled={busy || chats.length === 0}
                   onClick={() => setShowChats((s) => !s)}>
             Previous chats ({chats.length}) {showChats ? "▴" : "▾"}
           </button>
           {/* An empty chat is already new: nothing to start. */}
-          <button type="button" className="link" disabled={busy || messages.length === 0} onClick={newChat}>
+          <button type="button" className="chat-btn" disabled={busy || messages.length === 0} onClick={newChat}>
             + New chat
           </button>
           {onClose && (
-            <button type="button" className="link chat-close" onClick={onClose} title="Close the chat" aria-label="Close the chat">
-              ✕
+            <button type="button" className="chat-btn chat-close" onClick={onClose} title="Close the chat" aria-label="Close the chat">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                   strokeLinecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
             </button>
           )}
         </span>
@@ -328,16 +373,32 @@ function Chat({ patientId, onReply, onClose }) {
             <div className="content">{m.content}</div>
             {/* What the agent checked for this answer (fix 18), built by the backend from its
                 real tool calls, never from the AI's text. None: no line. */}
-            {m.lookedUp?.length > 0 && <div className="looked-up">Looked up: {m.lookedUp.join(" · ")}</div>}
+            {m.lookedUp?.length > 0 && (
+              <div className="looked-up">
+                <span>Looked up:</span>
+                {m.lookedUp.map((t, j) => (
+                  <span key={j} className="tool-tag">{t}</span>
+                ))}
+              </div>
+            )}
           </div>
         ))}
-        {busy && <div className="msg assistant muted">Thinking…</div>}
+        {busy && (
+          <div className="msg assistant typing" aria-label="Thinking…">
+            <span /><span /><span />
+          </div>
+        )}
         <div ref={endRef} />
       </div>
       <form className="composer" onSubmit={send}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type a message" maxLength={2000} />
-        <button className="primary" disabled={busy || !text.trim()}>
-          Send
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type a message" maxLength={2000}
+               aria-label="Message" />
+        <button className="primary send-btn" disabled={busy || !text.trim()} aria-label="Send" title="Send">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m22 2-7 20-4-9-9-4z" />
+            <path d="M22 2 11 13" />
+          </svg>
         </button>
       </form>
     </section>
@@ -361,8 +422,9 @@ function ContextPanel({ patientId }) {
   const summary = ctx.clinical_summary;
   const labs = ctx.labs || [];
   return (
-    <>
-      <div className="card">
+    // UI redesign (step 7): the record's sections in a grid of cards.
+    <div className="record-grid">
+      <div className="card record-summary">
         <h3>What the agent sees</h3>
         <div className="small">
           {patient.age} y · {pretty(patient.sex)} · {patient.language || "language not recorded"}
@@ -542,7 +604,7 @@ function ContextPanel({ patientId }) {
         <summary className="small">Raw context (JSON)</summary>
         <pre>{JSON.stringify(ctx, null, 2)}</pre>
       </details>
-    </>
+    </div>
   );
 }
 
@@ -624,7 +686,7 @@ function VisitHistory({ patientId }) {
 function Section({ title, children, empty, tone }) {
   const hasContent = Array.isArray(children) ? children.flat().some(Boolean) : Boolean(children);
   return (
-    <div className={`card ${tone === "alert" ? "notice emergency" : ""}`}>
+    <div className={`card record-section ${tone === "alert" ? "notice emergency" : ""}`}>
       <h3>{title}</h3>
       {hasContent ? children : <div className="small muted">{empty || "—"}</div>}
     </div>

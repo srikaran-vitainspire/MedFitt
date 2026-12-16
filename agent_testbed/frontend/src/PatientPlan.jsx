@@ -157,12 +157,13 @@ export default function PatientPlan({ patientId }) {
     const yourDays = daysText(e.plan_days, progress?.started_on || plan.given_on);
     return (
       <section key={e.activity_type} className={`ex-card ${done ? "done" : ""} ${isPlanned ? "" : "not-today"}`}>
-        <h2>
-          {i + 1}. {e.name}
-        </h2>
+        <div className="ex-head">
+          <span className="ex-num" aria-hidden="true">{done ? "✓" : i + 1}</span>
+          <h2>{e.name}</h2>
+        </div>
         <p className="dose">
-          {e.dose}
-          {e.how_often && ` · ${e.how_often}`}
+          <span className="dose-pill">{e.dose}</span>
+          {e.how_often && <span className="how-often">{e.how_often}</span>}
         </p>
         {yourDays && <p className="your-days">Your days: {yourDays}</p>}
         {e.effort && <p className="rest">How hard: {e.effort}</p>}
@@ -179,7 +180,11 @@ export default function PatientPlan({ patientId }) {
           <div className="ex-progress">
             <button type="button" className={`done-btn ${done ? "on" : ""}`} disabled={saving === e.activity_type}
                     onClick={() => toggle(e.activity_type)}>
-              {done ? "✓ Done" : !isPlanned ? "Mark as done (extra)" : selected === today ? "Mark as done today" : "Mark as done"}
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6"
+                   strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              {done ? "Done" : !isPlanned ? "Mark as done (extra)" : selected === today ? "Mark as done today" : "Mark as done"}
             </button>
             {week && week.target_days > 0 && (
               <span className="muted">
@@ -198,7 +203,7 @@ export default function PatientPlan({ patientId }) {
             {/* 2026-12-10: a warning sign in the note (rules, not the AI): a fixed message. */}
             {!x.resolved_on && x.warning?.length > 0 && (
               <p className="issue-warning-patient" role="alert">
-                ⚠ You wrote about {x.warning.join(", ").toLowerCase()}. Stop exercising now and contact your
+                You wrote about {x.warning.join(", ").toLowerCase()}. Stop exercising now and contact your
                 doctor. If it is severe or doesn't get better with rest, go to the nearest hospital.
               </p>
             )}
@@ -230,10 +235,12 @@ export default function PatientPlan({ patientId }) {
 
   return (
     <main className="patient-plan">
-      <h1>Your exercise plan</h1>
-      <p className="from">
-        From {plan.doctor_name ? `Dr. ${plan.doctor_name}` : "your doctor"} · {plan.given_on}
-      </p>
+      <header className="plan-hero">
+        <h1>Your exercise plan</h1>
+        <p className="from">
+          From {plan.doctor_name ? `Dr. ${plan.doctor_name}` : "your doctor"} · {plan.given_on}
+        </p>
+      </header>
 
       {missed.length > 0 && (
         <section className="missed-card">
@@ -254,18 +261,27 @@ export default function PatientPlan({ patientId }) {
 
       {progress && (
         <section className="progress-card">
+          {/* UI redesign (step 8): a ring for the chosen day's progress (was a bar). */}
           <div className="progress-head">
-            <strong>{selected === today ? "Today" : isFuture ? `Coming up: ${LONG_DAY(selected)}` : LONG_DAY(selected)}</strong>
-            <span className={!isFuture && total && doneCount === total ? "good" : "muted"}>
-              {!total ? "Rest day" : isFuture ? `${total} planned`
-                : `${doneCount} of ${total} done${doneCount === total ? " ✓" : ""}`}
-            </span>
-          </div>
-          {!isFuture && (
-            <div className="progress-bar">
-              <span style={{ width: `${total ? (100 * doneCount) / total : 0}%` }} />
+            {!isFuture && total > 0 && (
+              <div className="ring" aria-hidden="true">
+                <svg width="96" height="96" viewBox="0 0 96 96">
+                  <circle cx="48" cy="48" r="40" className="ring-track" />
+                  <circle cx="48" cy="48" r="40" className="ring-fill" transform="rotate(-90 48 48)"
+                          style={{ opacity: doneCount ? 1 : 0 }}
+                          strokeDasharray={`${(2 * Math.PI * 40 * doneCount) / total} ${2 * Math.PI * 40}`} />
+                </svg>
+                <span className="ring-text">{doneCount}/{total}</span>
+              </div>
+            )}
+            <div className="progress-words">
+              <strong>{selected === today ? "Today" : isFuture ? `Coming up: ${LONG_DAY(selected)}` : LONG_DAY(selected)}</strong>
+              <span className={!isFuture && total && doneCount === total ? "good" : "muted"}>
+                {!total ? "Rest day" : isFuture ? `${total} planned`
+                  : `${doneCount} of ${total} done${doneCount === total ? " ✓" : ""}`}
+              </span>
             </div>
-          )}
+          </div>
           <p className="small muted week-title">
             Week {progress.week_number} of your plan · {SHORT_DATE(progress.days[0].date)} – {SHORT_DATE(progress.days[6].date)}
           </p>
@@ -293,11 +309,14 @@ export default function PatientPlan({ patientId }) {
       {/* P2 (2026-12-10): one bullet per sentence, coloured by kind (warning red,
           caution orange, effort blue, plain). Older backend: the paragraph. */}
       {plan.instruction_lines?.length > 0 ? (
-        <ul className="plan-bullets">
-          {plan.instruction_lines.map((b, i) => (
-            <li key={i} className={`pb-${b.kind}`}>{b.text}</li>
-          ))}
-        </ul>
+        <section className="tips-card">
+          <h2>Things to remember</h2>
+          <ul className="plan-bullets">
+            {plan.instruction_lines.map((b, i) => (
+              <li key={i} className={`pb-${b.kind}`}>{b.text}</li>
+            ))}
+          </ul>
+        </section>
       ) : (
         plan.instructions && <p className="plan-note pre">{plan.instructions}</p>
       )}
