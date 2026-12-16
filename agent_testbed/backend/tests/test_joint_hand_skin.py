@@ -55,10 +55,10 @@ def found(ref, diagnosis=None, complaint=None, day="2026-11-01"):
     ("DJD spine and knee", {"arthritis_knee", "spondylosis"}),
     ("Knee arthitis", {"arthritis_knee"}),  # not also bare "arthritis"
     ("osteoarthritis knee", {"arthritis_knee"}),
-    ("Multiple joint pain under evaluation", {"other_unlisted"}),
-    ("Arthritis", {"other_unlisted"}),
-    ("DJD", {"other_unlisted"}),
-    ("knee pain, joint pain in fingers", {"arthritis_knee", "other_unlisted"}),  # two places: both count
+    ("Multiple joint pain under evaluation", {"oa_any"}),  # research/OSTEOARTHRITIS.md: the rules decide
+    ("Arthritis", {"oa_any"}),
+    ("DJD", {"oa_any"}),
+    ("knee pain, joint pain in fingers", {"arthritis_knee", "oa_any"}),  # two places: both count
 ])
 def test_overlapping_aliases(ref, text, expected):
     assert found(ref, diagnosis=text)[0] == expected

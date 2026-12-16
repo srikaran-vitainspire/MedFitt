@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from agent.conditions import Finding, Reference, RuleResult, has_phrase, words
+from agent.conditions import Finding, Reference, RuleResult, has_phrase, longest_matches, words
 from datetime import date
 
 from agent.conditions import RECENT_DAYS, is_recent
@@ -24,7 +24,9 @@ from store.plans import (BP_TARGET, HIGH_BMI, READING_WINDOWS, SEVERE_THIN_BMI, 
 _SUGAR_FLAG = re.compile(r"SUGAR_MG_DL_(HIGH|CRITICAL)$")
 _SUGAR_KEYS = ("sugar_mg_dl", "fasting_sugar_mg_dl", "nonfasting_sugar_mg_dl")
 # The AI reports BP, sugar and asthma as "controlled" by default; the rules decide.
-_TO_MARKER = {"bp_controlled": "bp_any", "diabetes_controlled": "diabetes_any", "asthma_controlled": "asthma_any"}
+_TO_MARKER = {"bp_controlled": "bp_any", "diabetes_controlled": "diabetes_any", "asthma_controlled": "asthma_any",
+              # An AI "osteoarthritis" goes through the joint check too (research/OSTEOARTHRITIS.md)
+              "osteoarthritis": "oa_any"}
 # Asthma not under control (research/ASTHMA.md, Part B point 4). No medicines.
 _ASTHMA_COMPLAINTS = {"Breathlessness", "Wheeze"}  # warning-complaint labels, last 6 months
 ASTHMA_SPO2_BELOW = 94
@@ -386,6 +388,128 @@ def _resolve_thyroid(findings: list[Finding], context: dict, ref: Reference | No
     return ([(code, why)] if why else []), guessed
 
 
+# Osteoarthritis (research/OSTEOARTHRITIS.md, 2026-12-16; provisional, not
+# clinically reviewed). "Osteoarthritis", "arthritis", "joint pain"… with no
+# joint named (oa_any): when the record names a joint elsewhere (knee, hip,
+# hand), that code carries it (a joint in the complaint or doctor's note of
+# the diagnosing visit counts however old: _same_visit_joints); otherwise `osteoarthritis` (knee and hip
+# together, the stricter of the two), at any age, like knee or hip pain. Two
+# lines for the doctor, never a stop: OA is unusual under OA_USUAL_AGE (NICE
+# diagnoses it clinically from 45), and pain in several joints after a recent
+# fever may be chikungunya or another post-viral arthritis.
+OA_JOINT_CODES = ("arthritis_knee", "arthritis_hip", "hand_pain")
+OA_USUAL_AGE = 45
+OA_FEVER_DAYS = 90  # data/time_windows.csv, row fever/complaint, overrides it
+FEVER_F = 100.4  # °F (38 °C)
+_FEVER_WORDS = [words(p) for p in ("fever", "febrile", "pyrexia")]
+# Words in the record's text that say several joints hurt
+_SEVERAL_JOINTS = [words(p) for p in ("polyarthralgia", "polyarthritis", "joints pain", "multiple joint",
+                                      "multiple joints", "all joints", "many joints", "several joints")]
+
+
+def _fever_on(v: dict) -> float | None:
+    """A visit's temperature in °F when it is a fever (100.4 °F / 38 °C or above), else None.
+    The unit is read from the number, not the field: below 50 is °C (the
+    clinic sometimes writes one in the other's field). Outside 95-110 °F: a
+    typing error, skipped."""
+    for key in ("temp_f", "temp_c"):
+        try:
+            t = float(v.get(key))
+        except (TypeError, ValueError):
+            continue
+        f = t * 9 / 5 + 32 if t < 50 else t
+        if 95 <= f <= 110 and f >= FEVER_F - 1e-9:
+            return round(f, 1)
+    return None
+
+
+def _recent_fever(context: dict, ref: Reference | None, today: date | None) -> str | None:
+    """The latest fever in the last OA_FEVER_DAYS: a complaint word or a
+    temperature reading. A line such as "fever on 2026-10-02" or "temperature
+    101.2 °F on 2026-10-02", or None."""
+    if today is None:
+        return None
+    days = (ref.windows.get(("fever", "complaint")) if ref else None) or OA_FEVER_DAYS
+    found = []
+    for v in context.get("visits_all") or context.get("visits") or []:
+        day = v.get("date")
+        if day and is_recent(day, today, days) and v.get("complaint") \
+                and any(has_phrase(words(v["complaint"]), p) for p in _FEVER_WORDS):
+            found.append((str(day)[:10], f"fever in the complaint on {str(day)[:10]}"))
+    vitals = context.get("vitals_recent") or [{**v.get("vitals", {}), "date": v["date"]}
+                                              for v in context.get("visits") or []]
+    for v in vitals:
+        day = v.get("date")
+        if day and is_recent(day, today, days) and (t := _fever_on(v)) is not None:
+            found.append((str(day)[:10], f"temperature {t:g} °F on {str(day)[:10]}"))
+    return max(found)[1] if found else None
+
+
+_DIAGNOSIS_AT = re.compile(r"^visit (\d{4}-\d{2}-\d{2})\S*, diagnosis$")
+
+
+def _same_visit_joints(oa: list[Finding], context: dict, ref: Reference | None) -> list[Finding]:
+    """The joints named in the complaint or the doctor's note of the visit
+    whose diagnosis the rules read as osteoarthritis with no joint named,
+    however old ("OA" + "Knee pain" at one visit is knee osteoarthritis; the
+    complaint's 183-day limit is for a complaint on its own). One rules
+    Finding per joint, in OA_JOINT_CODES order. Only the rules' own
+    osteoarthritis counts: a visit the AI alone named would let it loosen the
+    plan."""
+    if ref is None:
+        return []
+    days = {m.group(1) for f in oa if f.found_by == "rules" and (m := _DIAGNOSIS_AT.match(f.where))}
+    phrases = [(words(a.phrase), a.code) for a in ref.aliases if a.source == "text" and a.code in OA_JOINT_CODES]
+    found: dict[str, Finding] = {}
+    for v in context.get("visits_all") or context.get("visits") or []:
+        day = str(v.get("date") or "")[:10]
+        if day not in days:
+            continue
+        for field, label in (("complaint", "complaint"), ("patient_instructions", "doctor's note")):
+            text = (v.get(field) or "").strip()
+            for _, code in longest_matches(words(text), phrases):
+                found.setdefault(code, Finding(code, "rules", f"visit {day}, {label} (same visit as the "
+                                                              "osteoarthritis diagnosis)", text))
+    return [found[c] for c in OA_JOINT_CODES if c in found]
+
+
+def _resolve_osteoarthritis(findings: list[Finding], context: dict, ref: Reference | None,
+                            today: date | None) -> list[str]:
+    """oa_any -> the joint the record names elsewhere, else osteoarthritis.
+    Returns the lines for the doctor (concerns, never a stop)."""
+    oa = [f for f in findings if f.code == "oa_any"]
+    if not oa:
+        return []
+    # Only a joint the rules found takes it over: a joint the AI alone named
+    # would loosen the plan (knee alone is less strict than knee and hip), and
+    # the AI may only add (module docstring).
+    codes = {f.code for f in findings if f.found_by == "rules"}
+    joint = next((c for c in OA_JOINT_CODES if c in codes), None)
+    same_visit = [] if joint else _same_visit_joints(oa, context, ref)
+    if same_visit:
+        joint = same_visit[0].code
+        findings += same_visit  # the doctor sees where the joint came from
+    for f in oa:
+        f.code = joint or "osteoarthritis"
+    if joint:
+        return []
+    concerns = []
+    age = (context.get("patient") or {}).get("age")
+    if age is None:
+        concerns.append(f"Joint pain with no joint named, and the age is not known: osteoarthritis is unusual "
+                        f"under {OA_USUAL_AGE}. Please check before approving.")
+    elif age < OA_USUAL_AGE:
+        concerns.append(f"Joint pain at {age} with no joint named: osteoarthritis is unusual under {OA_USUAL_AGE}. "
+                        "Check for long morning stiffness, swollen small joints (wrists, knuckles) or a recent "
+                        "fever before approving.")
+    several = next((f for f in oa if any(has_phrase(words(f.quote), p) for p in _SEVERAL_JOINTS)), None)
+    fever = _recent_fever(context, ref, today) if several else None
+    if fever:
+        concerns.append(f"Pain in several joints (\"{several.quote}\") and {fever}: could be chikungunya or "
+                        "another post-viral arthritis. Please check before approving.")
+    return concerns
+
+
 # The AI sometimes names the record's raw fields in `where` ("visit 2026-10-01,
 # diagnosis_provisional"): shown as the rules word them.
 _WHERE_WORDS = {"diagnosis_provisional": "diagnosis", "diagnosis_confirmed": "diagnosis",
@@ -474,6 +598,7 @@ def finalize(context: dict, ref: Reference, rules: RuleResult, ai: dict | None,
         names["asthma_controlled"] = asthma_name
     thyroid_notes, thyroid_guessed = _resolve_thyroid(findings, context, ref, today or context.get("as_of"))
     flag_notes += thyroid_notes
+    oa_concerns = _resolve_osteoarthritis(findings, context, ref, today or context.get("as_of"))
 
     # The stricter reading wins: "controlled" evidence joins the uncontrolled
     # code, so the doctor still sees it (and the flags note below says why).
@@ -541,7 +666,7 @@ def finalize(context: dict, ref: Reference, rules: RuleResult, ai: dict | None,
             reasons.append(line)
     thin_reasons, thin_concerns = _underweight(context)
     reasons += thin_reasons
-    concerns += thin_concerns + _height_concerns(context) + _short_illness_concerns(context) + _low_bp_concerns(context)
+    concerns += oa_concerns + thin_concerns + _height_concerns(context) + _short_illness_concerns(context) + _low_bp_concerns(context)
     # Fix 16a (2026-11-21): a weight that jumps and comes back; a fast pulse at several visits.
     concerns += weight_concerns(context) + pulse_concerns(context, today or context.get("as_of"),
                                                          ref.complaint_days() if ref else RECENT_DAYS)

@@ -10,7 +10,7 @@ long_term_condition,Anxiety Disorder,anxiety,
 long_term_condition,Asthma,asthma_any,"controlled or not is decided by the rules (complaints, emergency visits, SpO2)"
 long_term_condition,COPD,copd,
 long_term_condition,Chronic Anaemia,other_unlisted,no exercise rules of ours: doctor decides
-long_term_condition,Osteoarthritis,other_unlisted,joint not recorded: doctor decides
+long_term_condition,Osteoarthritis,oa_any,"osteoarthritis, joint not named: the rules decide (research/OSTEOARTHRITIS.md, 2026-12-16)"
 long_term_condition,Rheumatoid Arthritis,other_unlisted,no exercise rules of ours: doctor decides
 long_term_condition,Chronic Kidney Disease,other_unlisted,serious illness: doctor decides
 long_term_condition,Cancer,other_unlisted,serious illness: doctor decides
@@ -128,10 +128,10 @@ text,plantar fasciitis,other_unlisted,no foot exercises yet: doctor decides
 text,plantar fascitis,other_unlisted,no foot exercises yet: doctor decides
 text,plantar fasciatis,other_unlisted,no foot exercises yet: doctor decides
 text,ankle pain,other_unlisted,no ankle exercises yet: doctor decides
-text,joint pain,other_unlisted,joint not named: doctor decides
-text,joints pain,other_unlisted,joint not named: doctor decides
-text,polyarthralgia,other_unlisted,joint not named: doctor decides
-text,arthralgia,other_unlisted,joint not named: doctor decides
+text,joint pain,oa_any,"osteoarthritis, joint not named: the rules decide (research/OSTEOARTHRITIS.md, 2026-12-16)"
+text,joints pain,oa_any,"osteoarthritis, joint not named: the rules decide (research/OSTEOARTHRITIS.md, 2026-12-16)"
+text,polyarthralgia,oa_any,"osteoarthritis, joint not named: the rules decide (research/OSTEOARTHRITIS.md, 2026-12-16)"
+text,arthralgia,oa_any,"osteoarthritis, joint not named: the rules decide (research/OSTEOARTHRITIS.md, 2026-12-16)"
 text,rheumatoid,other_unlisted,no exercise rules of ours: doctor decides
 text,vertigo,other_unlisted,dizziness: doctor decides
 text,hyperreactive airway,asthma_any,"controlled or not is decided by the rules (complaints, emergency visits, SpO2)"
@@ -154,9 +154,10 @@ text,lumbago,chronic_back_pain,covers acute lumbago
 text,lumbar pain,chronic_back_pain,
 text,radiating pain,neurological,nerve root involvement: doctor decides
 text,sciatic pain,neurological,nerve root involvement: doctor decides
-text,arthritis,other_unlisted,joint not named: doctor decides (a longer alias such as knee arthritis wins)
-text,osteoarthritis,other_unlisted,joint not named: doctor decides (a longer alias such as osteoarthritis knee wins)
-text,djd,other_unlisted,joint not named: doctor decides (djd knee / djd spine win)
+text,arthritis,oa_any,"osteoarthritis, joint not named: the rules decide (research/OSTEOARTHRITIS.md, 2026-12-16)"
+text,osteoarthritis,oa_any,"osteoarthritis, joint not named: the rules decide (research/OSTEOARTHRITIS.md, 2026-12-16)"
+text,djd,oa_any,"osteoarthritis, joint not named: the rules decide (research/OSTEOARTHRITIS.md, 2026-12-16)"
+text,oa,oa_any,"short for osteoarthritis, joint not named: the rules decide (oa knee / oa hip / oa hand win; research/OSTEOARTHRITIS.md, 2026-12-16)"
 text,ht,bp_any,short for hypertension
 text,hand pain,hand_pain,
 text,hand joint pain,hand_pain,

@@ -208,7 +208,8 @@ def _ask_ai(record: dict, ref, rules: RuleResult, today: date, flags: list[str] 
     shown = {"bp_any": "blood pressure (controlled or not: decided from vital flags)",
              "diabetes_any": "diabetes (controlled or not: decided from vital flags)",
              "asthma_any": "asthma (controlled or not: decided by the rules)",
-             "thyroid_any": "thyroid, type not recorded (underactive or overactive: decided by the rules)"}
+             "thyroid_any": "thyroid, type not recorded (underactive or overactive: decided by the rules)",
+             "oa_any": "osteoarthritis or joint pain, joint not named (decided by the rules)"}
     found = "\n".join(sorted({f"- {shown.get(f.code, f.code)}: {f.where}: \"{f.quote}\""
                               for f in rules.findings})) or "- nothing"
     windows = ", ".join(f"{code} {days}" for (code, src), days in sorted(ref.windows.items())

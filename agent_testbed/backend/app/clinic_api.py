@@ -415,8 +415,10 @@ def build_context(summary: dict, timeline: str, doctor_names: dict[str, str] | N
         "vital_flags": flags,
         "visits": visits,
         # Every visit in the timeline, for the rules only (agent/conditions.py): date,
-        # complaint and diagnoses. The AI and the chat read `visits` (the latest RECENT_VISITS).
-        "visits_all": [{k: v[k] for k in ("date", "complaint", "diagnosis_provisional", "diagnosis_confirmed")
+        # complaint, diagnoses and the doctor's note (for the osteoarthritis same-visit joint,
+        # agent/routing.py). The AI and the chat read `visits` (the latest RECENT_VISITS).
+        "visits_all": [{k: v[k] for k in ("date", "complaint", "diagnosis_provisional", "diagnosis_confirmed",
+                                          "patient_instructions")
                         if v.get(k)} for v in _visits(summary, timeline, names, None)[2]],
         "medicines": {"from": rx_date, "items": rx_items,
                       "patient_instructions": entries[0].get("instructions") if entries else None,

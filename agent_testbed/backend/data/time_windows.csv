@@ -18,3 +18,4 @@ skin_infection,diagnosis,30,POC value (2026-11-17). Shingles and skin infections
 skin_infection,complaint,30,POC value (2026-11-17). Shingles and skin infections usually settle in 2-4 weeks. To confirm with the doctor.
 latest_visit,record,30,"POC value (2026-11-20, fix 12). A draft is provisional when the latest visit is older than this, or the record has fewer than 2 visit dates. To confirm with the doctor."
 review,plan,28,"POC value (2026-11-20, fix 14). The doctor reviews an approved plan this many days after approving it, and may raise the dose then (no automatic progression). To confirm with the doctor."
+fever,complaint,90,"POC value (2026-12-16, research/OSTEOARTHRITIS.md 1a). Joint pain in several joints with a fever (complaint or a temperature of 100.4 F / 38 C or above) this recent: the doctor is asked to check for chikungunya or another post-viral arthritis. To confirm with the doctor."

@@ -824,3 +824,36 @@ hypothyroid,towel_squeeze,safe,"Gentle, low-load movement with no specific conce
 hypothyroid,fist_open,safe,"Gentle, low-load movement with no specific concern for this condition.",31,product-team (not clinically reviewed),2026-11-18
 hypothyroid,finger_spread,safe,"Gentle, low-load movement with no specific concern for this condition.",32,product-team (not clinically reviewed),2026-11-18
 hypothyroid,thumb_touch,safe,"Gentle, low-load movement with no specific concern for this condition.",33,product-team (not clinically reviewed),2026-11-18
+osteoarthritis,walk,safe,"Gentle, low-load movement with no specific concern for this condition.",1,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,seated_knee_extension,modify,"Use a small range if straightening hurts, and no ankle weights.",2,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,standing_hip_abduction,modify,Small range with the body upright; stop before hip pain.,3,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,sit_to_stand,modify,Use a higher chair and push with the hands; stop if knee or hip pain increases.,4,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,mini_squat,modify,"Bend only a little, hold the chair, knees over toes; stop if knee or hip pain increases.",5,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,glute_bridge,modify,Getting down to the floor and up loads the knee: skip it if kneeling or getting up hurts. Small range; stop before hip discomfort.,6,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,calf_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",7,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,seated_march,safe,"Gentle, low-load movement with no specific concern for this condition.",8,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,march_in_place,safe,"Gentle, low-load movement with no specific concern for this condition.",9,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,single_leg_stand,modify,"Puts the full body weight on one leg. Keep holding the support, start on the less painful leg, and stop if the joint hurts.",10,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,chair_hamstring_stretch,safe,"Gentle, low-load movement with no specific concern for this condition.",11,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,calf_stretch,safe,"Gentle, low-load movement with no specific concern for this condition.",12,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,ankle_circles,safe,"Gentle, low-load movement with no specific concern for this condition.",13,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,wall_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",14,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,heel_toe_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",15,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,slow_breathing,safe,"Gentle, low-load movement with no specific concern for this condition.",16,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,shoulder_circles,safe,"Gentle, low-load movement with no specific concern for this condition.",17,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,wrist_circles,safe,"Gentle, low-load movement with no specific concern for this condition.",18,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,chin_tuck,safe,"Gentle, low-load movement with no specific concern for this condition.",19,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,neck_isometric,safe,"Gentle, low-load movement with no specific concern for this condition.",20,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,lower_back_side_stretch,safe,"Gentle, low-load movement with no specific concern for this condition.",21,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,dead_bug,modify,Getting down to the floor and up loads the knee: skip it if kneeling or getting up hurts.,22,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,hamstring_stretch,safe,"Gentle, low-load movement with no specific concern for this condition.",23,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,quad_stretch,modify,Bends the knee deeply and presses the hip forward: keep the range small and stop at any change in symptoms.,24,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,wall_sit,modify,"Shallow bend only, well above chair-seat height; stop if knee or hip pain increases.",25,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,running,modify,"Repeated impact on the knee and hip: prefer walking, or less distance and fewer days, especially during a flare.",26,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,belly_breathing,safe,"Gentle, low-load movement with no specific concern for this condition.",27,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,pursed_lip_breathing,safe,"Gentle, low-load movement with no specific concern for this condition.",28,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,fist_open,safe,"Gentle, low-load movement with no specific concern for this condition.",29,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,finger_spread,safe,"Gentle, low-load movement with no specific concern for this condition.",30,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,thumb_touch,safe,"Gentle, low-load movement with no specific concern for this condition.",31,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,towel_squeeze,safe,"Gentle, low-load movement with no specific concern for this condition.",32,product-team (not clinically reviewed),2026-12-16
+osteoarthritis,wall_pelvic_tilt,safe,"Gentle, low-load movement with no specific concern for this condition.",33,product-team (not clinically reviewed),2026-12-16

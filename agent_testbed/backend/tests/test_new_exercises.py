@@ -38,9 +38,11 @@ def test_knee_pain_keeps_the_wall_sit_shallow(db):
 
 
 RERANKED = {"bp_controlled", "diabetes_controlled", "prediabetes", "obesity", "arthritis_knee", "arthritis_hip",
-            "spondylosis", "asthma_controlled", "chronic_back_pain", "hypothyroid"}  # on purpose: BP 2026-10-28,
+            "spondylosis", "asthma_controlled", "chronic_back_pain", "hypothyroid",
+            "osteoarthritis"}  # on purpose: BP 2026-10-28,
 # the rest 2026-10-29 (test_exercises_2026_10_29.py); asthma ranked from scratch 2026-10-30 (test_asthma.py); back
-# pain 2026-11-17 (test_joint_hand_skin.py); thyroid ranked from scratch 2026-11-18 (test_thyroid.py)
+# pain 2026-11-17 (test_joint_hand_skin.py); thyroid ranked from scratch 2026-11-18 (test_thyroid.py);
+# osteoarthritis (knee and hip together) 2026-12-16 (test_osteoarthritis.py)
 
 
 def test_new_exercises_rank_after_the_original_twelve(db):

@@ -187,7 +187,8 @@ def reading_rules() -> list[dict]:
 
 
 # Not condition codes: the safety rules decide controlled or not (agent/conditions.py).
-ALIAS_MARKERS = {"bp_any", "diabetes_any", "asthma_any", "thyroid_any"}  # thyroid_any: type not recorded (research/THYROID.md)
+ALIAS_MARKERS = {"bp_any", "diabetes_any", "asthma_any", "thyroid_any",  # thyroid_any: type not recorded (research/THYROID.md)
+                 "oa_any"}  # oa_any: osteoarthritis or joint pain, joint not named (research/OSTEOARTHRITIS.md)
 
 
 def time_windows(conditions: dict) -> list[dict]:
@@ -202,6 +203,7 @@ def time_windows(conditions: dict) -> list[dict]:
             or (counts_from, what) == ("prescription", "medicine")  # medicines the assessment AI sees (agent.assess._record)
             or (counts_from, what) == ("record", "latest_visit")  # a draft from an older record is provisional (fix 12)
             or (counts_from, what) == ("plan", "review")  # an approved plan's review date (fix 14)
+            or (counts_from, what) == ("complaint", "fever")  # a recent fever, for joint pain (research/OSTEOARTHRITIS.md)
             or counts_from in ("diagnosis", "complaint") and (what in conditions or what in ("any", "warning")))
         if not known or (days and not days.isdigit()):
             log.warning("Time window %r dropped: unknown condition, source or days", r)

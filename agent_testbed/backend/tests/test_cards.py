@@ -289,7 +289,7 @@ def test_bmi_reading_comes_from_the_body():
 
 BACK_ASK = ("Back red flags: numbness around the bottom or groin, a change in bladder or bowel control, or pain at "
             "night with weight loss or fever? Any of these: a doctor first.")
-KNEE_ASK = "Is the knee or hip hot, red or swollen, or does it lock or give way? Hot, red and swollen: a doctor first."
+KNEE_ASK = "Is any painful joint hot, red or swollen, or does it lock or give way? Hot, red and swollen: a doctor first."
 
 
 def test_cards_with_no_reading_are_loaded_and_leave_nothing_out(db):

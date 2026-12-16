@@ -214,6 +214,15 @@ def test_record_has_the_same_shape_as_the_database_one(ctx):
     assert set(ctx["alerts"]) == {"emergencies", "referrals"}
 
 
+def test_visits_all_keeps_the_doctors_note(ctx):
+    """The osteoarthritis same-visit joint reads the note (4462bbba, 2026-12-16:
+    "Gen weakness, both knee pain" was dropped from visits_all)."""
+    notes = {v["date"]: v["patient_instructions"] for v in ctx["visits"] if v.get("patient_instructions")}
+    assert notes
+    for day, note in notes.items():  # visits_all keeps a day's records apart: one of them has it
+        assert note in [v.get("patient_instructions") for v in ctx["visits_all"] if v["date"] == day]
+
+
 def test_record_values(ctx):
     v3 = ctx["visits"][0]
     assert v3["doctor"] == "Asha Rao" and v3["vitals"] == {"bp": "150/94", "pulse": 104.0, "spo2": 95.0,
