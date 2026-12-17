@@ -227,7 +227,7 @@ def test_the_grid_is_the_stricter_of_knee_and_hip(db):
     by = {}
     for r in rows:
         by.setdefault(r.activity_type, {})[r.condition_code] = r.verdict
-    assert len(by) == 33 and all(len(v) == 3 for v in by.values())
+    assert len(by) == 39 and all(len(v) == 3 for v in by.values())
     for activity, v in by.items():
         assert rank[v["osteoarthritis"]] == max(rank[v["arthritis_knee"]], rank[v["arthritis_hip"]]), activity
 

@@ -128,3 +128,58 @@ osteoarthritis,sit_to_stand,leg strengthening is part of every osteoarthritis ex
 osteoarthritis,seated_knee_extension,leg strengthening is part of every osteoarthritis exercise programme; in trials it improved daily function a little,research/OSTEOARTHRITIS.md (OARSI 2019; Lawford 2024)
 osteoarthritis,standing_hip_abduction,leg strengthening is part of every osteoarthritis exercise programme; in trials it improved daily function a little,research/OSTEOARTHRITIS.md (OARSI 2019; Lawford 2024)
 osteoarthritis,mini_squat,leg strengthening is part of every osteoarthritis exercise programme; in trials it improved daily function a little,research/OSTEOARTHRITIS.md (OARSI 2019; Lawford 2024)
+shoulder_pain,pendulum,"for a stiff or frozen shoulder, the guideline advises gentle movement and stretching every day; it eases pain and brings back movement","research/SHOULDER_AND_HEEL.md (APTA frozen shoulder guideline, Kelley 2013)"
+shoulder_pain,wall_climb,"for a stiff or frozen shoulder, the guideline advises gentle movement and stretching every day; it eases pain and brings back movement","research/SHOULDER_AND_HEEL.md (APTA frozen shoulder guideline, Kelley 2013)"
+shoulder_pain,cross_body_stretch,"for a stiff or frozen shoulder, the guideline advises gentle movement and stretching every day; it eases pain and brings back movement","research/SHOULDER_AND_HEEL.md (APTA frozen shoulder guideline, Kelley 2013)"
+shoulder_pain,shoulder_circles,"for a stiff or frozen shoulder, the guideline advises gentle movement and stretching every day; it eases pain and brings back movement","research/SHOULDER_AND_HEEL.md (APTA frozen shoulder guideline, Kelley 2013)"
+shoulder_pain,shoulder_squeeze,exercise is advised first for rotator cuff shoulder pain; in trials it improved pain and use of the arm,research/SHOULDER_AND_HEEL.md (Pieters 2020; Paavola 2018)
+shoulder_pain,wall_pushup,exercise is advised first for rotator cuff shoulder pain; in trials it improved pain and use of the arm,research/SHOULDER_AND_HEEL.md (Pieters 2020; Paavola 2018)
+heel_pain,plantar_stretch,the heel-pain guideline advises stretching the sole of the foot; in a trial it eased first-step heel pain,"research/SHOULDER_AND_HEEL.md (APTA heel pain guideline, Koc 2023; DiGiovanni 2003)"
+heel_pain,calf_stretch,the heel-pain guideline advises stretching the calf and the back of the leg,"research/SHOULDER_AND_HEEL.md (APTA heel pain guideline, Koc 2023)"
+heel_pain,chair_hamstring_stretch,the heel-pain guideline advises stretching the calf and the back of the leg,"research/SHOULDER_AND_HEEL.md (APTA heel pain guideline, Koc 2023)"
+heel_pain,calf_raise,the heel-pain guideline advises strengthening such as heel raises; in a trial they eased heel pain sooner than stretching alone,"research/SHOULDER_AND_HEEL.md (APTA heel pain guideline, Koc 2023; Rathleff 2015)"
+pcos,walk,"the PCOS guideline advises about 150 minutes a week of moderate activity; in trials, exercise improved insulin resistance","research/OTHER_CONDITIONS.md (International PCOS guideline, Teede 2023; Patten 2020)"
+pcos,march_in_place,"the PCOS guideline advises about 150 minutes a week of moderate activity; in trials, exercise improved insulin resistance","research/OTHER_CONDITIONS.md (International PCOS guideline, Teede 2023; Patten 2020)"
+pcos,seated_march,"the PCOS guideline advises about 150 minutes a week of moderate activity; in trials, exercise improved insulin resistance","research/OTHER_CONDITIONS.md (International PCOS guideline, Teede 2023; Patten 2020)"
+pcos,sit_to_stand,the PCOS guideline advises muscle-strengthening exercise on 2 days a week,"research/OTHER_CONDITIONS.md (International PCOS guideline, Teede 2023)"
+pcos,mini_squat,the PCOS guideline advises muscle-strengthening exercise on 2 days a week,"research/OTHER_CONDITIONS.md (International PCOS guideline, Teede 2023)"
+pcos,calf_raise,the PCOS guideline advises muscle-strengthening exercise on 2 days a week,"research/OTHER_CONDITIONS.md (International PCOS guideline, Teede 2023)"
+pcos,standing_hip_abduction,the PCOS guideline advises muscle-strengthening exercise on 2 days a week,"research/OTHER_CONDITIONS.md (International PCOS guideline, Teede 2023)"
+pcos,seated_knee_extension,the PCOS guideline advises muscle-strengthening exercise on 2 days a week,"research/OTHER_CONDITIONS.md (International PCOS guideline, Teede 2023)"
+pcos,wall_pushup,the PCOS guideline advises muscle-strengthening exercise on 2 days a week,"research/OTHER_CONDITIONS.md (International PCOS guideline, Teede 2023)"
+pcos,glute_bridge,the PCOS guideline advises muscle-strengthening exercise on 2 days a week,"research/OTHER_CONDITIONS.md (International PCOS guideline, Teede 2023)"
+gout,walk,"the gout guidelines advise regular exercise between attacks, and losing weight when overweight",research/OTHER_CONDITIONS.md (EULAR 2016; ACR 2020)
+gout,march_in_place,"the gout guidelines advise regular exercise between attacks, and losing weight when overweight",research/OTHER_CONDITIONS.md (EULAR 2016; ACR 2020)
+gout,seated_march,"the gout guidelines advise regular exercise between attacks, and losing weight when overweight",research/OTHER_CONDITIONS.md (EULAR 2016; ACR 2020)
+bursitis,standing_hip_abduction,"for outer hip pain (bursitis), hip-strengthening exercise with advice eased pain more than an injection or waiting, in a trial","research/OTHER_CONDITIONS.md (LEAP trial, Mellor 2018)"
+bursitis,glute_bridge,"for outer hip pain (bursitis), hip-strengthening exercise with advice eased pain more than an injection or waiting, in a trial","research/OTHER_CONDITIONS.md (LEAP trial, Mellor 2018)"
+bursitis,mini_squat,"for outer hip pain (bursitis), hip-strengthening exercise with advice eased pain more than an injection or waiting, in a trial","research/OTHER_CONDITIONS.md (LEAP trial, Mellor 2018)"
+bursitis,sit_to_stand,"for outer hip pain (bursitis), hip-strengthening exercise with advice eased pain more than an injection or waiting, in a trial","research/OTHER_CONDITIONS.md (LEAP trial, Mellor 2018)"
+carpal_tunnel,fist_open,hand and wrist movement exercises are used for carpal tunnel; the trials are small and the evidence is weak,"research/OTHER_CONDITIONS.md (Cochrane, Page 2012)"
+carpal_tunnel,finger_spread,hand and wrist movement exercises are used for carpal tunnel; the trials are small and the evidence is weak,"research/OTHER_CONDITIONS.md (Cochrane, Page 2012)"
+carpal_tunnel,thumb_touch,hand and wrist movement exercises are used for carpal tunnel; the trials are small and the evidence is weak,"research/OTHER_CONDITIONS.md (Cochrane, Page 2012)"
+carpal_tunnel,wrist_circles,hand and wrist movement exercises are used for carpal tunnel; the trials are small and the evidence is weak,"research/OTHER_CONDITIONS.md (Cochrane, Page 2012)"
+sprain_strain,single_leg_stand,"after an ankle sprain, balance training lowers the risk of spraining it again","research/OTHER_CONDITIONS.md (Hupperets 2009; ankle sprain guideline, Vuurberg 2018)"
+sprain_strain,heel_toe_walk,"after an ankle sprain, balance training lowers the risk of spraining it again","research/OTHER_CONDITIONS.md (Hupperets 2009; ankle sprain guideline, Vuurberg 2018)"
+sprain_strain,ankle_circles,"after an ankle sprain, early movement and exercise help it recover better than rest alone","research/OTHER_CONDITIONS.md (ankle sprain guideline, Vuurberg 2018)"
+sprain_strain,calf_raise,"after an ankle sprain, early movement and exercise help it recover better than rest alone","research/OTHER_CONDITIONS.md (ankle sprain guideline, Vuurberg 2018)"
+herniated_disk,walk,"exercise is advised for low back pain with or without sciatica; keeping active helps, bed rest doesn't",research/OTHER_CONDITIONS.md (NICE NG59; WHO 2023)
+herniated_disk,march_in_place,"exercise is advised for low back pain with or without sciatica; keeping active helps, bed rest doesn't",research/OTHER_CONDITIONS.md (NICE NG59; WHO 2023)
+herniated_disk,wall_pelvic_tilt,structured strength and core exercise is advised for low back pain with or without sciatica,research/OTHER_CONDITIONS.md (NICE NG59; WHO 2023)
+herniated_disk,glute_bridge,structured strength and core exercise is advised for low back pain with or without sciatica,research/OTHER_CONDITIONS.md (NICE NG59; WHO 2023)
+herniated_disk,dead_bug,structured strength and core exercise is advised for low back pain with or without sciatica,research/OTHER_CONDITIONS.md (NICE NG59; WHO 2023)
+herniated_disk,sit_to_stand,structured strength and core exercise is advised for low back pain with or without sciatica,research/OTHER_CONDITIONS.md (NICE NG59; WHO 2023)
+degenerative_disc,walk,"exercise is advised for low back pain with or without sciatica; keeping active helps, bed rest doesn't",research/OTHER_CONDITIONS.md (NICE NG59; WHO 2023)
+degenerative_disc,march_in_place,"exercise is advised for low back pain with or without sciatica; keeping active helps, bed rest doesn't",research/OTHER_CONDITIONS.md (NICE NG59; WHO 2023)
+degenerative_disc,wall_pelvic_tilt,structured strength and core exercise is advised for low back pain with or without sciatica,research/OTHER_CONDITIONS.md (NICE NG59; WHO 2023)
+degenerative_disc,glute_bridge,structured strength and core exercise is advised for low back pain with or without sciatica,research/OTHER_CONDITIONS.md (NICE NG59; WHO 2023)
+degenerative_disc,dead_bug,structured strength and core exercise is advised for low back pain with or without sciatica,research/OTHER_CONDITIONS.md (NICE NG59; WHO 2023)
+degenerative_disc,sit_to_stand,structured strength and core exercise is advised for low back pain with or without sciatica,research/OTHER_CONDITIONS.md (NICE NG59; WHO 2023)
+spinal_stenosis,walk,"for spinal stenosis, walking and exercise are part of the advised care; the evidence is limited",research/OTHER_CONDITIONS.md (NASS guideline 2011)
+spinal_stenosis,seated_march,"for spinal stenosis, walking and exercise are part of the advised care; the evidence is limited",research/OTHER_CONDITIONS.md (NASS guideline 2011)
+spinal_stenosis,wall_pelvic_tilt,"for spinal stenosis, walking and exercise are part of the advised care; the evidence is limited",research/OTHER_CONDITIONS.md (NASS guideline 2011)
+spondylosis,chin_tuck,"for long-standing neck pain, neck strengthening and stretching exercises eased pain in trials","research/OTHER_CONDITIONS.md (Cochrane, Gross 2015)"
+spondylosis,neck_isometric,"for long-standing neck pain, neck strengthening and stretching exercises eased pain in trials","research/OTHER_CONDITIONS.md (Cochrane, Gross 2015)"
+spondylosis,shoulder_circles,"for long-standing neck pain, neck strengthening and stretching exercises eased pain in trials","research/OTHER_CONDITIONS.md (Cochrane, Gross 2015)"
+spondylosis,walk,"for long-standing back or neck pain, keeping active helps and bed rest doesn't",research/OTHER_CONDITIONS.md (WHO 2023; NICE NG59)
+spondylosis,march_in_place,"for long-standing back or neck pain, keeping active helps and bed rest doesn't",research/OTHER_CONDITIONS.md (WHO 2023; NICE NG59)

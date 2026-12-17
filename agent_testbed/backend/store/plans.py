@@ -47,6 +47,20 @@ MAX_EXERCISES = 5      # in any draft the agent makes
 # Hand or wrist pain (2026-11-17, research/JOINT_AND_BACK_PAIN.md): only these
 # patients are offered hand exercises (Exercise.body_part "hand").
 HAND_CODES = {"hand_pain", "carpal_tunnel"}
+# 2026-12-17 (research/SHOULDER_AND_HEEL.md): the same for shoulder and foot
+# exercises. Exercise.body_part -> the conditions that are offered them.
+BODY_PART_CODES = {"hand": HAND_CODES, "shoulder": {"shoulder_pain"}, "foot": {"heel_pain"}}
+BODY_PART_FOR = {"hand": "hand or wrist pain", "shoulder": "shoulder pain", "foot": "heel pain"}
+
+
+def targeted(body_part: str | None) -> bool:
+    """An exercise for one body part's problem only (hand, shoulder, foot)."""
+    return (body_part or "") in BODY_PART_CODES
+
+
+def offered(body_part: str | None, codes) -> bool:
+    """Whether this patient is offered an exercise of this body part."""
+    return not targeted(body_part) or bool(BODY_PART_CODES[body_part] & set(codes))
 # Walking is the core of the plan for BP, diabetes and asthma (research/*.md):
 # the first of these the patient is allowed always leads a draft, and the
 # others are left out (they repeat it). Marching is walking indoors.
@@ -172,7 +186,7 @@ EVIDENCE_NAMES = {"bp_controlled": "BP", "diabetes_controlled": "Diabetes", "ast
 WHY_LABELS = {**EVIDENCE_NAMES, "obesity": "Weight", "skin_fungal": "Tinea", "skin_dermatitis": "Skin",
               "chronic_back_pain": "Back", "herniated_disk": "Back", "degenerative_disc": "Back",
               "spinal_stenosis": "Back", "spondylosis": "Back", "arthritis_knee": "Knee", "arthritis_hip": "Hip",
-              "osteoarthritis": "Joints", "anaemia": "Anaemia",
+              "osteoarthritis": "Joints", "anaemia": "Anaemia", "shoulder_pain": "Shoulder", "heel_pain": "Heel",
               "hand_pain": "Hands", "carpal_tunnel": "Hands", "prediabetes": "Prediabetes",
               "high_cholesterol": "Cholesterol", "hypothyroid": "Thyroid", "bursitis": "Hip",
               "sprain_strain": "Sprain", "depression": "Mood", "anxiety": "Mood", "pcos": "PCOS", "gout": "Gout"}
@@ -265,8 +279,8 @@ def candidates_detail(db: Session, codes: list[str], age: int | None, bmi: float
     approved = [e for e in approved if e["activity_type"] not in blocked]
     ranks = _usefulness(db, codes)
     by_type = {e.activity_type: e for e in db.scalars(select(Exercise))}
-    if not HAND_CODES & set(codes):  # hand exercises only for hand or wrist pain (the doctor can still add them)
-        approved = [e for e in approved if by_type[e["activity_type"]].body_part != "hand"]
+    # hand, shoulder and foot exercises only for that body part's pain (the doctor can still add them)
+    approved = [e for e in approved if offered(by_type[e["activity_type"]].body_part, codes)]
     older = age is not None and age >= OLDER_AGE
     if older or (bmi is not None and bmi >= HIGH_BMI):
         why = f"age {age} >= {OLDER_AGE}" if older else f"BMI {bmi} >= {HIGH_BMI:g}"
@@ -348,8 +362,9 @@ def left_out_reasons(db: Session, activity_type: str, codes: list[str], age: int
                            "to the floor and up again is hard.")
     if bmi is not None and bmi < UNDERWEIGHT_BMI and ex.intensity == "vigorous":
         reasons.append(f"Vigorous, left out at BMI {bmi:g} < {UNDERWEIGHT_BMI:g}, underweight (provisional rule).")
-    if ex.body_part == "hand" and not HAND_CODES & set(codes):
-        reasons.append("Hand exercises are offered only for hand or wrist pain (a doctor can still add them).")
+    if not offered(ex.body_part, codes):
+        reasons.append(f"{ex.body_part.capitalize()} exercises are offered only for {BODY_PART_FOR[ex.body_part]} "
+                       "(a doctor can still add them).")
     return reasons
 
 
@@ -399,11 +414,16 @@ SLOTS = (
     ("breathing", lambda e: e["exercise_type"] == "breathing"),
 )
 # When the balance slot has nothing allowed, a gentle movement takes its place.
-SLOT_STANDINS = {"balance": lambda e: e["exercise_type"] in ("mobility", "stretch") and e["body_part"] != "hand"}
+SLOT_STANDINS = {"balance": lambda e: e["exercise_type"] in ("mobility", "stretch") and not targeted(e["body_part"])}
 OPTIONS_PER_SLOT = 3  # the AI may choose among the best few of a slot
 # A hand patient's plan (HAND_CODES): the hand slot takes the upper-body
 # slot's place (Wall Push-up puts weight on the hands).
 HAND_SLOT = ("hand", lambda e: e["body_part"] == "hand")
+# 2026-12-17: a body part's own slot and the places it may take, in order.
+# Shoulder: the upper-body place (Wall Push-up loads the shoulder), else balance;
+# foot: the balance place (standing on one leg loads the heel), else upper-body.
+BODY_SLOTS = (("hand", ("upper-body strength",)), ("shoulder", ("upper-body strength", "balance")),
+              ("foot", ("balance", "upper-body strength")))
 
 # Fix 20 (2026-12-03): the balance slot follows the patient. Our research
 # backs balance at 60+ (ADA for diabetes; WHO from 65) and when under-weight
@@ -433,13 +453,26 @@ def _slot_list(shape: dict | None) -> tuple:
     main = set(shape.get("main") or [])
     types = MAIN_SLOT_TYPES + (("breathing",) if main & MAIN_SLOT_BREATHING_FIRST else ())
     fits = lambda e: (bool(main & set(e.get("benefit_by_code") or {})) and e["exercise_type"] in types
-                      and e["body_part"] != "hand")
+                      and not targeted(e["body_part"]))
     return tuple((MAIN_SLOT, fits) if n == "balance" else (n, f) for n, f in SLOTS)
 
 
 def main_slot_used(allowed: list[dict], shape: dict | None) -> bool:
     """Whether the balance slot was given to the main condition (fix 20)."""
     return any(name == MAIN_SLOT for name, _ in plan_slots(allowed, shape))
+
+
+def body_places(allowed: list[dict]) -> dict[str, str]:
+    """{body part: the place of the plan its slot takes} (BODY_SLOTS): the first
+    of its places still free, for each body part whose exercises the patient is
+    offered. "balance" also means the main condition's place (fix 20)."""
+    out: dict[str, str] = {}
+    for part, places in BODY_SLOTS:
+        if any(e.get("body_part") == part and e["exercise_type"] != "isometric" for e in allowed):
+            place = next((p for p in places if p not in out.values()), None)
+            if place:
+                out[part] = place
+    return out
 
 
 def plan_slots(allowed: list[dict], shape: dict | None = None) -> list[tuple[str, list[dict]]]:
@@ -454,9 +487,10 @@ def plan_slots(allowed: list[dict], shape: dict | None = None) -> list[tuple[str
     main condition's; with no option there, it is balance again. None: as before."""
     pool = [e for e in allowed if e["activity_type"] not in CORE_AEROBIC and e["exercise_type"] != "isometric"]
     by_rank = lambda options: sorted(options, key=lambda e: e["rank"])
-    hand = any(HAND_SLOT[1](e) for e in pool)
+    replace = {place: (part, lambda e, part=part: e["body_part"] == part)
+               for part, place in body_places(allowed).items()}
     slots, used = [], set()
-    for name, fits in (HAND_SLOT if hand and n == "upper-body strength" else (n, f) for n, f in _slot_list(shape)):
+    for name, fits in (replace.get("balance" if n == MAIN_SLOT else n, (n, f)) for n, f in _slot_list(shape)):
         options = by_rank(e for e in pool if fits(e))
         if name == MAIN_SLOT:
             options = [e for e in options if e["activity_type"] not in used]
@@ -474,7 +508,7 @@ def plan_slots(allowed: list[dict], shape: dict | None = None) -> list[tuple[str
             slots.append((name, options))
             used.update(e["activity_type"] for e in options)  # offered once only: no repeats across slots
     room = MAX_EXERCISES - bool(core_exercise(allowed)) - len(slots)
-    for e in by_rank(e for e in pool if e["activity_type"] not in used and e["body_part"] != "hand")[:max(room, 0)]:
+    for e in by_rank(e for e in pool if e["activity_type"] not in used and not targeted(e["body_part"]))[:max(room, 0)]:
         slots.insert(len(slots) - (slots[-1][0] == "breathing" if slots else 0), ("other", [e]))  # breathing stays last
         used.add(e["activity_type"])
     return slots

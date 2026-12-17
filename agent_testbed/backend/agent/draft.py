@@ -144,6 +144,8 @@ SLOT_WORKS = {"leg strength": "Leg strength: works the leg muscles used to stand
               "balance": "Balance: trains steadiness on the feet.",
               "breathing": "Breathing: slow, controlled breathing to end the session.",
               "hand": "Hand: keeps the fingers, thumb and wrist moving.",
+              "shoulder": "Shoulder: keeps the shoulder moving and loosens its stiffness.",
+              "foot": "Foot: stretches and eases the sole of the foot.",
               plan_store.MAIN_SLOT: "For the main condition: in place of balance (fix 20).",
               "other": "Completes a balanced plan."}
 WHY_PART_CHARS = 70  # a few words; a longer AI part is dropped (shortened 2026-12-01: too much to read)
@@ -387,7 +389,8 @@ def build_draft(db: Session, patient_id: str, assessment: dict, patient: dict,
                               [*warnings, *([provisional_short(provisional)] if provisional else []), *first],
                               patient.get("eligibility_note"), crossed,
                               [main_text(main, names) if any(c != "none" for c in ex_codes) else None,
-                               balance_line(allowed, shape, exercises, names)], main["codes"])
+                               balance_line(allowed, shape, exercises, names),
+                               *body_slot_lines(allowed, shape, exercises)], main["codes"])
 
     try:
         # No condition advice for the AI: the code adds it (patient_instructions()).
@@ -469,6 +472,24 @@ def balance_line(allowed: list[dict], shape: dict, exercises: list[dict], names:
     return (f"No balance exercise: under {plan_store.OLDER_AGE}, and {what} "
             f"{'are the main conditions' if len(shape['main']) > 1 else 'is the main condition'}"
             + (f"; {picked} added for it instead" if picked else "") + ". Add a balance exercise if you want one.")
+
+
+# 2026-12-17: a body part's own exercise takes one place of the plan (store/plans.py BODY_SLOTS).
+_PLACE_WORDS = {"upper-body strength": "an upper-body strength exercise", "balance": "a balance exercise"}
+_BODY_WHY = {"hand": "Wall Push-up puts weight on the hands", "shoulder": "Wall Push-up loads the shoulder",
+             "foot": "standing on one leg loads the heel"}
+
+
+def body_slot_lines(allowed: list[dict], shape: dict, exercises: list[dict]) -> list[str]:
+    """The "Why this draft" line for each place a hand, shoulder or foot exercise took."""
+    options = dict(plan_store.plan_slots(allowed, shape))
+    out = []
+    for part, place in plan_store.body_places(allowed).items():
+        kinds = {o["activity_type"] for o in options.get(part, [])}
+        picked = next((x["name"] for x in exercises if x["activity_type"] in kinds), None)
+        if picked:
+            out.append(f"{picked} in place of {_PLACE_WORDS[place]} ({_BODY_WHY[part]}). Add one if you want it.")
+    return out
 
 
 def why_this_draft(codes: list[str], names: dict[str, str], left_out: list[dict], profile_rules: list[str],

@@ -135,7 +135,7 @@ def test_hypothyroid_grid_covers_every_exercise(db):
     assert {k for k, r in rules.items() if r.verdict != "safe"} == {
         "glute_bridge", "dead_bug", "neck_isometric", "wall_sit", "running"}
     assert not any(r.verdict == "avoid" for r in rules.values())
-    assert sorted(r.usefulness_rank for r in rules.values()) == list(range(1, 34))
+    assert sorted(r.usefulness_rank for r in rules.values()) == list(range(1, 40))
 
 
 def test_hypothyroid_plan_is_walking_strength_balance_breathing(db):

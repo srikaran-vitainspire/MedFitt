@@ -55,9 +55,9 @@ PAIN_WORDS = {"pain", "pains", "painful", "ache", "aches", "aching", "hurt", "hu
 BODY_WORDS = {"knee": "arthritis_knee", "knees": "arthritis_knee", "back": "chronic_back_pain",
               "hip": "arthritis_hip", "hips": "arthritis_hip", "wrist": "hand_pain", "wrists": "hand_pain",
               "hand": "hand_pain", "hands": "hand_pain", "finger": "hand_pain", "fingers": "hand_pain",
-              "neck": "spondylosis", "shoulder": "other_unlisted", "shoulders": "other_unlisted",
+              "neck": "spondylosis", "shoulder": "shoulder_pain", "shoulders": "shoulder_pain",
               "ankle": "other_unlisted", "foot": "other_unlisted", "feet": "other_unlisted",
-              "heel": "other_unlisted"}
+              "heel": "heel_pain", "heels": "heel_pain"}
 DEFAULT_ASK = "Where exactly is the problem, when does it start, and does it settle with rest?"
 
 

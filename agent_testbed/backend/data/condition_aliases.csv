@@ -120,13 +120,13 @@ text,depression,depression,
 text,anxiety,anxiety,
 text,asthma,asthma_any,"controlled or not is decided by the rules (complaints, emergency visits, SpO2)"
 text,copd,copd,
-text,shoulder pain,other_unlisted,no shoulder exercises yet: doctor decides
-text,frozen shoulder,other_unlisted,no shoulder exercises yet: doctor decides
-text,shoulder impingement,other_unlisted,no shoulder exercises yet: doctor decides
-text,heel pain,other_unlisted,no foot exercises yet: doctor decides
-text,plantar fasciitis,other_unlisted,no foot exercises yet: doctor decides
-text,plantar fascitis,other_unlisted,no foot exercises yet: doctor decides
-text,plantar fasciatis,other_unlisted,no foot exercises yet: doctor decides
+text,shoulder pain,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,frozen shoulder,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,shoulder impingement,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,heel pain,heel_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,plantar fasciitis,heel_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,plantar fascitis,heel_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,plantar fasciatis,heel_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
 text,ankle pain,other_unlisted,no ankle exercises yet: doctor decides
 text,joint pain,oa_any,"osteoarthritis, joint not named: the rules decide (research/OSTEOARTHRITIS.md, 2026-12-16)"
 text,joints pain,oa_any,"osteoarthritis, joint not named: the rules decide (research/OSTEOARTHRITIS.md, 2026-12-16)"
@@ -265,3 +265,24 @@ text,haemolytic anaemia,blood_disorder,specialist anaemia: doctor decides (resea
 text,hemolytic anaemia,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
 text,haemolytic anemia,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
 text,hemolytic anemia,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
+text,shoulder joint pain,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,painful shoulder,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,pain in shoulder,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,shoulder pains,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,periarthritis shoulder,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,periarthritis of shoulder,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,adhesive capsulitis,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,rotator cuff,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,rotator cuff tendinitis,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,supraspinatus tendinitis,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,shoulder stiffness,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,stiff shoulder,shoulder_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,heel pains,heel_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,pain in heel,heel_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,pain in heels,heel_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,heels pain,heel_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,calcaneal spur,heel_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,heel spur,heel_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,calcaneal pain,heel_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,plantar fascitiis,heel_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"
+text,plantar faciitis,heel_pain,"research/SHOULDER_AND_HEEL.md, 2026-12-17"

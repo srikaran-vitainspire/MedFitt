@@ -144,7 +144,7 @@ def test_new_exercises_have_a_verdict_for_every_supported_condition_and_no_avoid
 def test_new_conditions_rank_every_exercise_once(db):
     for code in ("hand_pain", "skin_fungal", "skin_dermatitis", "chronic_back_pain", "carpal_tunnel"):
         ranks = sorted(db.scalars(select(SafetyRule.usefulness_rank).where(SafetyRule.condition_code == code)))
-        assert ranks == list(range(1, 34)), code
+        assert ranks == list(range(1, 40)), code
 
 
 def verdicts(db, code):

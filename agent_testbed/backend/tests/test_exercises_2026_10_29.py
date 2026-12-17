@@ -14,7 +14,8 @@ RERANKED = {"bp_controlled", "diabetes_controlled", "prediabetes", "obesity", "a
             "spondylosis", "asthma_controlled",  # asthma ranked from scratch 2026-10-30 (test_asthma.py)
             "chronic_back_pain",  # back pain ranked from the research 2026-11-17 (test_joint_hand_skin.py)
             "hypothyroid",  # ranked from scratch 2026-11-18 (test_thyroid.py)
-            "osteoarthritis"}  # knee and hip together, 2026-12-16 (test_osteoarthritis.py)
+            "osteoarthritis",  # knee and hip together, 2026-12-16 (test_osteoarthritis.py)
+            "shoulder_pain", "heel_pain"}  # ranked from scratch 2026-12-17 (test_shoulder_heel.py)
 NORMAL = {"bp": {"sys": 125.0, "dia": 80.0, "date": "2026-10-20"}}
 
 
@@ -47,7 +48,7 @@ def test_every_condition_ranks_each_exercise_once(db):
     for r in db.scalars(select(SafetyRule)):
         ranks.setdefault(r.condition_code, []).append(r.usefulness_rank)
     for code in RERANKED - {"bp_controlled"}:
-        assert sorted(ranks[code]) == list(range(1, 34)), code  # 33 exercises since 2026-11-17
+        assert sorted(ranks[code]) == list(range(1, 40)), code  # 39 exercises since 2026-12-17
 
 
 def test_reranked_conditions_put_the_research_backed_exercises_first(db):

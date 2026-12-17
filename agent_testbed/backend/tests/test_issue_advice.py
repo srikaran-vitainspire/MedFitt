@@ -76,7 +76,7 @@ def test_the_note_points_to_a_condition(ref):
 
 def test_a_refer_problem_goes_to_the_doctor(db, ref):
     plan = setup(db, [WALK, PUSH])
-    out = issue_advice.suggest(db, report(db, plan, "wall_pushup", "pain in my shoulder"), plan, never, ref)
+    out = issue_advice.suggest(db, report(db, plan, "wall_pushup", "pain in my ankle"), plan, never, ref)  # shoulder: supported since 2026-12-17
     assert out["status"] == "doctor" and out["action"] == "pause" and "exercise" not in out
 
 
