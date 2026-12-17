@@ -49,6 +49,11 @@ condition.
 Hyperthyroid, TB, anaemia, kidney disease, heart failure (also in the top 20)
 are "refer": no plan, a doctor first. Not our gap.
 
+**Update 2026-12-17:** anaemia is no longer refer. It is a supported
+condition whose Hb decides how hard (`research/ANAEMIA.md`). It has no
+research lines on purpose: no exercise treats anaemia itself, so as the main
+condition its whys read "Anaemia: safe for it, but not aimed at it" (fix 21).
+
 ## Part A: research lines added (done)
 
 | Condition | Exercises | Source |

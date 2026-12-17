@@ -105,8 +105,9 @@ set 2026-11-13, to adjust at the meeting: change a number and restart).
   - **Thyroid** (hypo / hyper): 00d6acb5, 0b84894f
   - **Plantar fasciitis / heel pain**: 011f5bcd. The doctor's note there
     advised standing on the toes (our Calf Raise) and soft footwear.
-- Others that do the same: shoulder pain, pain in many joints, vertigo,
-  anaemia.
+- Others that do the same: shoulder pain, vertigo. (Pain in many joints is
+  covered since 2026-12-16, `research/OSTEOARTHRITIS.md`; anaemia since
+  2026-12-17, section 7.)
 - **Kidney disease (CKD)** (added 2026-11-13): 7673431d, 67, diagnosis "HT
   with CKD". Before, CKD was caught only when recorded in the formal
   condition list, not in a diagnosis. **Done:** "ckd", "chronic kidney
@@ -191,3 +192,49 @@ set 2026-11-13, to adjust at the meeting: change a number and restart).
 5. **Sign-off of the whole library:** the 33 exercises, their starting and
    maximum doses, and the safety grid (which exercise is safe / with care /
    avoid for each condition).
+
+## 7. Anaemia (built 2026-12-17, needs sign-off)
+
+Research and sources in `research/ANAEMIA.md`. Before, "Chronic Anaemia" in
+the condition list sent every patient to a doctor, and "anaemia" written in a
+visit's diagnosis was not recognised at all.
+
+- **Today:** anaemia is a normal condition. Exercise does not raise Hb (iron,
+  or treating the cause, does), so the plan only keeps the effort safe and
+  serves the patient's other conditions. The latest Hb (last 180 days)
+  decides how hard:
+
+  | Latest Hb | Plan |
+  |---|---|
+  | below 8 g/dL | No plan, a doctor decides |
+  | 8–9.9 g/dL | No vigorous exercise |
+  | none | No vigorous exercise; the doctor is asked to order a Hb |
+  | 10 or more | Normal plan |
+
+- Running becomes "walk instead"; Standing on One Leg and Heel-to-toe Walk
+  are done holding a support (light-headedness).
+- Black stool, blood in the stool or vomiting blood in a recent complaint:
+  a doctor first, whatever the Hb.
+- Lines for the doctor, never a stop: age 60 or over (check that a bleeding
+  cause has been looked for; NICE: urgent at 60+), and a latest Hb in the
+  normal range (12+ women, 13+ men: the anaemia may be treated, cross it out).
+- Sickle cell disease, thalassaemia major, aplastic and haemolytic anaemia:
+  "Serious blood disorder", a doctor writes the plan.
+
+**Questions:**
+1. Are the Hb limits right: no plan below 8 g/dL, no vigorous exercise
+   below 10? Should the second limit be 11 (the end of WHO "moderate")?
+2. With no Hb in 180 days: a plan without vigorous exercise (today), or no
+   plan until a Hb is done?
+3. Anaemia at 60+: a line for the doctor (today), or a stop until the cause
+   is known?
+4. Should "IDA", "iron deficiency" and "low Hb" count as anaemia (today they
+   do)? Any other local wording we should add?
+5. Thalassaemia trait or minor (lifelong mild anaemia): a normal anaemia
+   plan, or a doctor?
+6. B12 deficiency: count it as anaemia? With numbness or unsteadiness, should
+   balance exercises be left out?
+7. Is 365 days right for an "anaemia" diagnosis at a visit? ("Chronic
+   Anaemia" in the condition list has no limit.)
+8. Is "Serious blood disorder → doctor writes the plan" right for sickle
+   cell, thalassaemia major, aplastic and haemolytic anaemia?

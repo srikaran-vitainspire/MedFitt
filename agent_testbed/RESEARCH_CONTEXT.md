@@ -5,6 +5,10 @@
 > 13 refer: asthma, thyroid, hand pain, skin and diabetes complications added)
 > and **33 exercises**. The current lists are in `backend/data/conditions.csv`
 > and `backend/data/activity_taxonomy.csv`.
+> **Since then (on `main`):** osteoarthritis with no joint named (2026-12-16)
+> and anaemia (2026-12-17) are supported, and "Serious blood disorder" (sickle
+> cell, thalassaemia major, aplastic, haemolytic) is refer. Anaemia is no
+> longer a doctor-only condition (list below).
 
 Paste this into a research session. It describes the project so research can be
 aimed at what we can actually use. No patient data is included.
