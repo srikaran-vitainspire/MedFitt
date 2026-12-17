@@ -125,15 +125,13 @@ export default function App() {
       ) : (
         // The plan covers the page; the chat is a button fixed at the bottom right.
         <div className="doctor-page">
-          {/* key: a new panel per patient, so a late reply for the previous patient can't land here.
-              Siblings need different keys (panel-, chat-): with the same key React could keep the
-              previous patient's plan on screen after the patient changed. */}
-          <AgentPanel key={`panel-${patientId}`} patientId={patientId} version={version} onChanged={bump} />
+          {/* key: a new panel per patient, so a late reply for the previous patient can't land here */}
+          <AgentPanel key={patientId} patientId={patientId} version={version} onChanged={bump} />
           <details className="record">
             <summary>Patient record (what the agent sees)</summary>
             <ContextPanel key={patientId} patientId={patientId} />
           </details>
-          <ChatWidget key={`chat-${patientId}`} patientId={patientId} onReply={bump} />
+          <ChatWidget key={patientId} patientId={patientId} onReply={bump} />
         </div>
       )}
     </div>
