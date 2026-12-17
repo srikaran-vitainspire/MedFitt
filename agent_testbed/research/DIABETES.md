@@ -3,8 +3,16 @@
 Second condition for the next phase (`EXERCISE_FIT_PLAN.md`, tracker step 6),
 after hypertension. Researched 2026-10-29 from published guidelines and
 meta-analyses (sources at the end). Part A is what the evidence says. Part B is
-what we propose for our app; it needs our decision and a clinician's review
-before it becomes rules.
+what we proposed for our app.
+
+**Status (checked 2026-12-16): mostly built.** The sugar bands (section 2)
+are in `backend/data/reading_rules.csv`, plus an HbA1c band (10% or above:
+no vigorous). The complication aliases (section 4: foot ulcer, retinopathy,
+DPN, burning feet → a doctor) are fix 16 item 8. The new exercises
+(section 6: Calf Raise, Standing on One Leg, Heel-to-toe Walk) are in
+`activity_taxonomy.csv`; the weekly plan (section 1) is fix 14; 22
+diabetes and prediabetes lines are in `exercise_benefits.csv`. Not built as
+a rule: medicines (section 3). Nothing here is clinically reviewed yet.
 
 Scope reminder: who may exercise at all is decided by a colleague. We decide
 what an eligible patient with diabetes (or prediabetes) should do, and how much.

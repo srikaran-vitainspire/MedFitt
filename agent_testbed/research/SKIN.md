@@ -2,8 +2,17 @@
 
 Researched 2026-11-17 for dashboard patient #31 (`0017c9d8`, eczema) and, in
 passing, #33 (`6959e408`, fungal infection with BP). Same layout as the other
-research docs: Part A is the evidence, Part B is what we propose (to decide;
-nothing is built). Sources at the end.
+research docs: Part A is the evidence, Part B is what we proposed. Sources at
+the end.
+
+**Status (checked 2026-12-16): built, in a different shape.** Instead of one
+`skin_condition` code (option B), fix 01 made two supported codes,
+`skin_fungal` and `skin_dermatitis` (their advice differs), plus
+`skin_infection` (refer: active infection or shingles). Fix 02 adds each
+code's fixed advice to the plan; fix 13 leaves out floor exercises with a
+fungal infection; `ask_before_approving.csv` asks about sore hands and boils;
+6 skin lines are in `exercise_benefits.csv`. The data issues in section 4
+are the colleague's. Nothing here is clinically reviewed yet.
 
 ## Why now
 

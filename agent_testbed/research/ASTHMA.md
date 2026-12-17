@@ -3,9 +3,18 @@
 Third condition for the next phase (`EXERCISE_FIT_PLAN.md`, tracker step 6),
 after hypertension and diabetes. Researched 2026-10-30 from published
 guidelines, reviews and trials (sources at the end), and checked against our
-own patients. Part A is what the evidence says. Part B is what we propose for
-our app; it needs our decision and a clinician's review before it becomes
-rules. Reviewed once (2026-10-30) and corrected.
+own patients. Part A is what the evidence says. Part B is what we proposed for
+our app. Reviewed once (2026-10-30) and corrected.
+
+**Status (checked 2026-12-16): built.** The codes `asthma_controlled`
+(supported), `asthma_uncontrolled` and `copd` (refer) are in
+`backend/data/conditions.csv` (section 4); "wheeze" / "wheezing" is a warning
+complaint; Belly Breathing and Pursed-lip Breathing are exercises
+(section 6); 13 asthma lines are in `exercise_benefits.csv` (fix 22 added the
+strength lines and puts a second breathing exercise in the main-condition
+place). Medicines stay notes only (section 3), as proposed. Nothing here is
+clinically reviewed yet. "Where asthma stands today" below describes
+2026-10-30.
 
 Scope reminder: a colleague has already sorted which patients can exercise
 (`exercise_suitable` in the Patient Intelligence API); that work is done. We
