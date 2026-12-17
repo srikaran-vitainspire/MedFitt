@@ -858,7 +858,7 @@ osteoarthritis,thumb_touch,safe,"Gentle, low-load movement with no specific conc
 osteoarthritis,towel_squeeze,safe,"Gentle, low-load movement with no specific concern for this condition.",32,product-team (not clinically reviewed),2026-12-16
 osteoarthritis,wall_pelvic_tilt,safe,"Gentle, low-load movement with no specific concern for this condition.",33,product-team (not clinically reviewed),2026-12-16
 anaemia,walk,safe,"Gentle, low-load movement with no specific concern for this condition.",1,product-team (not clinically reviewed),2026-12-17
-anaemia,glute_bridge,safe,"Gentle, low-load movement with no specific concern for this condition.",3,product-team (not clinically reviewed),2026-12-17
+anaemia,glute_bridge,modify,"Get up from the floor slowly: roll onto your side, sit for a moment, then stand. Anaemia can make you light-headed when you get up.",3,product-team (not clinically reviewed),2026-12-17
 anaemia,dead_bug,safe,"Gentle, low-load movement with no specific concern for this condition.",4,product-team (not clinically reviewed),2026-12-17
 anaemia,shoulder_circles,safe,"Gentle, low-load movement with no specific concern for this condition.",5,product-team (not clinically reviewed),2026-12-17
 anaemia,running,modify,Hard effort needs more oxygen than the blood can carry with anaemia: walk instead until the Hb is normal.,2,product-team (not clinically reviewed),2026-12-17

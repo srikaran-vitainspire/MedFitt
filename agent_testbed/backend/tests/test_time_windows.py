@@ -152,3 +152,19 @@ def test_doctor_sees_what_was_left_out_as_too_old(ref):
     out = finalize(ctx, ref, rules, {"severity": "mild", "problem": "x"}, [])
     assert "acute_injury" not in out["codes"]
     assert any(c.startswith("Not counted, too old: Fresh injury") for c in out["concerns"])
+
+
+# ── Older warning complaints: shown to the doctor, never a stop (2026-12-17, 9f004eb9) ─
+
+def test_an_old_warning_complaint_is_a_line_not_a_stop(ref):
+    old = [visit("2026-05-10", complaint="Tingling in hands"), visit("2026-04-01", complaint="tingling feet")]
+    out = rule_findings(context(old), ref, TODAY)  # 187 and 226 days before 13 Nov
+    assert out.warnings == []
+    assert out.expired == ['Numbness or tingling in the complaint on 2026-05-10 ("Tingling in hands"), '
+                           'older than 183 days. Please check it has passed.']  # the newest one only
+
+
+def test_no_old_line_when_the_sign_is_recent_or_older_than_a_year(ref):
+    assert rule_findings(context([visit("2026-10-01", complaint="tingling"),
+                                  visit("2026-04-01", complaint="tingling")]), ref, TODAY).expired == []
+    assert rule_findings(context([visit("2025-10-01", complaint="tingling")]), ref, TODAY).expired == []

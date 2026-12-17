@@ -144,7 +144,7 @@ def test_the_grid(db):
     rows = {r.activity_type: r.verdict for r in
             db.scalars(select(SafetyRule).where(SafetyRule.condition_code == "anaemia"))}
     assert len(rows) == 33
-    assert {a for a, v in rows.items() if v != "safe"} == {"running", "single_leg_stand", "heel_toe_walk"}
+    assert {a for a, v in rows.items() if v != "safe"} == {"running", "single_leg_stand", "heel_toe_walk", "glute_bridge"}
     assert set(rows.values()) <= {"safe", "modify"}
 
 
@@ -156,3 +156,22 @@ def test_the_ask_question_and_the_advice(db):
 
 def test_no_research_line_for_anaemia():
     assert not [r for r in _rows("exercise_benefits.csv") if r["condition_code"] == "anaemia"]
+
+
+# ── Anaemia as the main condition: what the exercise works, then "not aimed" ─
+
+def test_not_aimed_alone_keeps_what_the_exercise_works():
+    from agent.draft import _why
+    labels = {"anaemia": "Anaemia"}
+    assert _why({"activity_type": "glute_bridge"}, "leg strength", None, codes=["anaemia"], labels=labels,
+                main=["anaemia"]) == ("Leg strength: works the leg muscles used to stand up and walk"
+                                      " · Anaemia: safe for it, but not aimed at it")
+    assert _why({"activity_type": "walk"}, None, None, codes=["anaemia"], labels=labels, main=["anaemia"]) == \
+        "The main exercise of the plan · Anaemia: safe for it, but not aimed at it"
+
+
+def test_a_research_line_for_the_main_condition_is_unchanged():
+    from agent.draft import _why
+    e = {"activity_type": "walk", "benefit_by_code": {"bp_controlled": "lowers BP"}}
+    assert _why(e, None, None, codes=["bp_controlled"], labels={"bp_controlled": "BP"},
+                main=["bp_controlled"]) == "BP: lowers BP"

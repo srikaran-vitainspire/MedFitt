@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 from store import cards as condition_cards
 from store.models import Condition, ConditionAlias, TimeWindow, WarningComplaint
 
+OLD_WARNING_DAYS = 365  # an older warning complaint is shown to the doctor (not a stop) up to this age
 RECENT_DAYS = 183  # default: chief complaints older than about 6 months may have resolved (data/time_windows.csv)
 OBESE_BMI = 30
 MEDICINE_DAYS = 90  # default: medicines the assessment AI sees (data/time_windows.csv, row "medicine")
@@ -143,6 +144,7 @@ def rule_findings(context: dict, ref: Reference, today: date | None = None) -> R
     history = {a.phrase.strip().lower(): a.code for a in ref.aliases if a.source == "health_history"}
     phrases = [(words(a.phrase), a.code) for a in ref.aliases if a.source == "text"]
     warnings = [(words(w.phrase), w.label, w.stops is not False) for w in ref.warnings]
+    old_warnings: dict[str, list[tuple[str, str]]] = {}  # label -> [(date, complaint)] older than the window
     out = RuleResult()
 
     def match_text(text: str, day, where: str, complaint: bool) -> None:
@@ -188,6 +190,21 @@ def rule_findings(context: dict, ref: Reference, today: date | None = None) -> R
                 if has_phrase(complaint_words, phrase_words):
                     out.warnings.append({"label": label, "date": str(v["date"]), "complaint": complaint.strip(),
                                          "stops": stops})
+        elif complaint and v.get("date") and is_recent(v["date"], today, OLD_WARNING_DAYS):
+            complaint_words = words(complaint)
+            for phrase_words, label, _ in warnings:
+                if has_phrase(complaint_words, phrase_words):
+                    old_warnings.setdefault(label, []).append((str(v["date"])[:10], complaint.strip()))
+
+    # 2026-12-17 (9f004eb9: chest pain at her latest visit, 189 days old, dropped
+    # without a word): an older warning complaint is not a stop (it may have
+    # passed), but the doctor sees the newest one per sign, within a year.
+    recent_labels = {w["label"] for w in out.warnings}
+    for label, seen in old_warnings.items():
+        if label not in recent_labels:
+            day, complaint = max(seen)
+            out.expired.append(f"{label} in the complaint on {day} (\"{complaint}\"), older than "
+                               f"{ref.complaint_days('warning')} days. Please check it has passed.")
 
     bmi = context["body"].get("bmi")
     if bmi and bmi >= OBESE_BMI:

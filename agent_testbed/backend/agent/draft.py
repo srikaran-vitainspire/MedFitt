@@ -212,11 +212,16 @@ def _why(e: dict, slot: str | None, ai_line: str | None, known: set[str] = froze
     short line of its part of the plan. `ai_line` (the one-line why before
     fix 17 C) is no longer shown: kept so old callers still work."""
     checked = why_parts(e, parts, list(codes), labels or {}, known, main, age)  # fix 19: main condition(s) first
-    if checked:
-        return " · ".join(checked)
     # No checked part (rules draft, or every part dropped): a short plain line, not
     # our long research sentence (2026-12-01: too much to read; it stays in exercise_benefits.csv).
-    return CORE_WHY if slot is None else SLOT_WORKS.get(slot, SLOT_WORKS["other"])
+    plain = CORE_WHY if slot is None else SLOT_WORKS.get(slot, SLOT_WORKS["other"])
+    if checked and all(p.endswith(NOT_AIMED.format(label="")) for p in checked):
+        # 2026-12-17 (54d7c7db, anaemia as main): "safe for it, but not aimed at it"
+        # alone, on every exercise, said nothing; what the exercise works comes first.
+        return " · ".join([plain.rstrip("."), *checked])
+    if checked:
+        return " · ".join(checked)
+    return plain
 
 
 def _from_ai(answer: AIDraft, allowed: list[dict], known: set[str] = frozenset(), codes: list[str] = (),
