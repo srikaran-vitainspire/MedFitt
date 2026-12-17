@@ -161,6 +161,9 @@ def _numbers(text: str) -> set[str]:
 
 
 NOT_AIMED = "{label}: safe for it, but not aimed at it"  # fix 19: no research line for the main condition
+# 2026-12-17 (011f5bcd, heel pain main): Walking is "modify" for heel pain, so "safe" contradicted its note.
+MODIFY_NOT_AIMED = "{label}: allowed with care (see the note), not aimed at it"
+_NOT_AIMED_ENDS = (NOT_AIMED.format(label=""), MODIFY_NOT_AIMED.format(label=""))
 # Fix 22 C (2026-12-03): a balance exercise kept for age (fix 20) says so (WHO 2020:
 # balance for older adults; ADA: 60+ in diabetes) instead of NOT_AIMED.
 AGE_BALANCE = "Age {age}: balance work is advised for older adults, to lower the risk of falls"
@@ -197,7 +200,8 @@ def why_parts(e: dict, parts: list[AIWhyPart] | None, codes: list[str], labels: 
         elif text:
             log.warning("Why part dropped for %s (%s): %r", e.get("activity_type"), code, text)
     first = [seen.get(m) or (f"{labels.get(m, m)}: {evidence[m]}" if m in evidence
-                             else NOT_AIMED.format(label=labels.get(m, m)))
+                             else (MODIFY_NOT_AIMED if m in (e.get("modify_codes") or ()) else NOT_AIMED)
+                             .format(label=labels.get(m, m)))
              for m in main]
     if (e.get("exercise_type") == "balance" and age is not None and age >= plan_store.OLDER_AGE
             and not any(m in evidence for m in main)):
@@ -217,7 +221,7 @@ def _why(e: dict, slot: str | None, ai_line: str | None, known: set[str] = froze
     # No checked part (rules draft, or every part dropped): a short plain line, not
     # our long research sentence (2026-12-01: too much to read; it stays in exercise_benefits.csv).
     plain = CORE_WHY if slot is None else SLOT_WORKS.get(slot, SLOT_WORKS["other"])
-    if checked and all(p.endswith(NOT_AIMED.format(label="")) for p in checked):
+    if checked and all(p.endswith(_NOT_AIMED_ENDS) for p in checked):
         # 2026-12-17 (54d7c7db, anaemia as main): "safe for it, but not aimed at it"
         # alone, on every exercise, said nothing; what the exercise works comes first.
         return " · ".join([plain.rstrip("."), *checked])
@@ -478,6 +482,10 @@ def balance_line(allowed: list[dict], shape: dict, exercises: list[dict], names:
 _PLACE_WORDS = {"upper-body strength": "an upper-body strength exercise", "balance": "a balance exercise"}
 _BODY_WHY = {"hand": "Wall Push-up puts weight on the hands", "shoulder": "Wall Push-up loads the shoulder",
              "foot": "standing on one leg loads the heel"}
+# The reason when a part took its second place (2026-12-17, bd8b445c: hand and shoulder
+# together; "Wall Push-up loads the shoulder" didn't explain losing balance).
+_BODY_WHY_SECOND = {("shoulder", "balance"): "the upper-body place went to the hand exercise",
+                    ("foot", "upper-body strength"): "the balance place went to another exercise"}
 
 
 def body_slot_lines(allowed: list[dict], shape: dict, exercises: list[dict]) -> list[str]:
@@ -488,7 +496,7 @@ def body_slot_lines(allowed: list[dict], shape: dict, exercises: list[dict]) -> 
         kinds = {o["activity_type"] for o in options.get(part, [])}
         picked = next((x["name"] for x in exercises if x["activity_type"] in kinds), None)
         if picked:
-            out.append(f"{picked} in place of {_PLACE_WORDS[place]} ({_BODY_WHY[part]}). Add one if you want it.")
+            out.append(f"{picked} in place of {_PLACE_WORDS[place]} ({_BODY_WHY_SECOND.get((part, place), _BODY_WHY[part])}). Add one if you want it.")
     return out
 
 

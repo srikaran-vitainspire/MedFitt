@@ -39,6 +39,9 @@ from store.models import (Assessment, Condition, Exercise, Plan, PlanEdit, PlanP
 
 # PROVISIONAL thresholds so we can build; the doctor confirms or replaces them.
 OLDER_AGE = 60         # at or above: high-impact and floor exercises left out, doses one step lower
+# Not stepped down at OLDER_AGE (2026-12-17, 011f5bcd): a 5-second hold is too short to
+# stretch the sole; the trial used about 10 (DiGiovanni 2003).
+KEEP_DOSE_WHEN_OLDER = {"plantar_stretch"}
 HIGH_BMI = 30.0        # at or above: high-impact and floor exercises left out (Exercise.impact, Exercise.position)
 # Underweight (2026-11-13; QUESTIONS_FOR_DOCTOR.md 1b, research/SOURCES_LOW_BP_UNDERWEIGHT_CKD.md):
 UNDERWEIGHT_BMI = 18.5  # below: vigorous left out, strength and balance first, a concern for the doctor
@@ -185,7 +188,7 @@ EVIDENCE_NAMES = {"bp_controlled": "BP", "diabetes_controlled": "Diabetes", "ast
 # reads it in seconds). Codes not here use the plain name without brackets.
 WHY_LABELS = {**EVIDENCE_NAMES, "obesity": "Weight", "skin_fungal": "Tinea", "skin_dermatitis": "Skin",
               "chronic_back_pain": "Back", "herniated_disk": "Back", "degenerative_disc": "Back",
-              "spinal_stenosis": "Back", "spondylosis": "Back", "arthritis_knee": "Knee", "arthritis_hip": "Hip",
+              "spinal_stenosis": "Back", "spondylosis": "Neck or back", "arthritis_knee": "Knee", "arthritis_hip": "Hip",
               "osteoarthritis": "Joints", "anaemia": "Anaemia", "shoulder_pain": "Shoulder", "heel_pain": "Heel",
               "hand_pain": "Hands", "carpal_tunnel": "Hands", "prediabetes": "Prediabetes",
               "high_cholesterol": "Cholesterol", "hypothyroid": "Thyroid", "bursitis": "Hip",
@@ -214,7 +217,9 @@ def approved_exercises(db: Session, codes: list[str]) -> list[dict]:
         by_condition = rules.get(ex.activity_type, {})
         if set(by_condition) != set(codes) or any(r.verdict == "avoid" for r in by_condition.values()):
             continue
-        notes = [r.note for r in by_condition.values() if r.verdict == "modify" and r.note]
+        # dict.fromkeys: the same note from several conditions once (2026-12-17, bd8b445c:
+        # Pendulum's back note twice, from back pain and spondylosis)
+        notes = list(dict.fromkeys(r.note for r in by_condition.values() if r.verdict == "modify" and r.note))
         names = {c.code: EVIDENCE_NAMES.get(c.code) or re.sub(r"\s*\(.*?\)", "", c.display_name)
                  for c in conditions}  # "Fungal skin infection (tinea)" -> "Fungal skin infection"
         benefits = [f"{names[code]}: {by_condition[code].benefit}" for code in codes
@@ -223,6 +228,8 @@ def approved_exercises(db: Session, codes: list[str]) -> list[dict]:
                          "unit": ex.amount_unit, "default_sets": ex.default_sets,
                          "default_amount": ex.default_amount, "verdict": "modify" if notes else "safe",
                          "notes": notes, "benefits": benefits,
+                         # conditions whose verdict is "modify": their "why" says "with care" (2026-12-17)
+                         "modify_codes": sorted(c for c, r in by_condition.items() if r.verdict == "modify"),
                          # per condition, for checking the AI's "why" part by part (fix 17 C)
                          "benefit_by_code": {code: by_condition[code].benefit for code in codes
                                              if code in by_condition and by_condition[code].benefit}})
@@ -311,7 +318,7 @@ def candidates_detail(db: Session, codes: list[str], age: int | None, bmi: float
     out = []
     for e in approved:
         amount, step = e["default_amount"], by_type[e["activity_type"]].progression_step
-        if older and amount - step >= step - 1e-9:
+        if older and amount - step >= step - 1e-9 and e["activity_type"] not in KEEP_DOSE_WHEN_OLDER:
             amount = round(amount - step, 2)
         ex = by_type[e["activity_type"]]
         out.append({"activity_type": e["activity_type"], "name": e["display_name"], "unit": e["unit"],
@@ -320,6 +327,7 @@ def candidates_detail(db: Session, codes: list[str], age: int | None, bmi: float
                     "verdict": e["verdict"], "days_per_week": by_type[e["activity_type"]].days_per_week,
                     "effort": by_type[e["activity_type"]].effort, "benefits": [b for b in e["benefits"] if older or "older people" not in b],
                     "benefit_by_code": {c: b for c, b in e["benefit_by_code"].items() if older or "older people" not in b},
+                    "modify_codes": e.get("modify_codes", []),
                     # for plan_slots(): the exercise's type, body part and usefulness for these conditions
                     "exercise_type": ex.exercise_type, "body_part": ex.body_part or "",
                     "rank": (ranks.get(e["activity_type"]) or 99, ex.priority_order)})

@@ -139,3 +139,45 @@ def test_why_this_draft_says_which_place_was_taken(db):
         "Sole-of-foot Stretch in place of a balance exercise (standing on one leg loads the heel). Add one if you want it."]
     allowed, _ = plans.candidates(db, ["bp_controlled"], 45, 24.0)
     assert body_slot_lines(allowed, shape, plans.balanced_plan(allowed, shape=shape)) == []
+
+
+# ── 2026-12-17, 011f5bcd retest ─────────────────────────────────────────────
+
+def test_sole_stretch_keeps_its_10_second_hold_at_60(db):
+    """At 60+ doses go one step lower, but a 5-second hold is too short to stretch the sole."""
+    older = {e["activity_type"]: e for e in plans.candidates(db, ["heel_pain"], 62, 24.0)[0]}
+    younger = {e["activity_type"]: e for e in plans.candidates(db, ["heel_pain"], 45, 24.0)[0]}
+    assert older["plantar_stretch"]["amount"] == younger["plantar_stretch"]["amount"] == 10
+    assert older["calf_raise"]["amount"] < younger["calf_raise"]["amount"]  # the others still step down
+
+
+def test_a_modify_exercise_is_not_called_safe_for_the_main_condition(db):
+    from agent.draft import why_parts
+    allowed = {e["activity_type"]: e for e in plans.candidates(db, ["bp_controlled", "heel_pain"], 62, 24.0)[0]}
+    labels = {"bp_controlled": "BP", "heel_pain": "Heel"}
+    walk = why_parts(allowed["walk"], None, ["bp_controlled", "heel_pain"], labels, main=["heel_pain"])
+    assert walk == ["Heel: allowed with care (see the note), not aimed at it"]
+    push = why_parts(allowed["wall_pushup"], None, ["bp_controlled", "heel_pain"], labels, main=["heel_pain"])
+    assert push == ["Heel: safe for it, but not aimed at it"]
+
+
+# ── 2026-12-17, bd8b445c retest (hand, shoulder, back pain and spondylosis) ─
+
+def test_hand_and_shoulder_why_lines_give_each_its_own_reason(db):
+    from agent.draft import body_slot_lines
+    allowed, _ = plans.candidates(db, ["hand_pain", "shoulder_pain"], 45, 24.0)
+    shape = plans.plan_shape([], 45, 24.0)
+    lines = body_slot_lines(allowed, shape, plans.balanced_plan(allowed, shape=shape))
+    assert len(lines) == 2
+    assert "(Wall Push-up puts weight on the hands)" in lines[0]
+    assert "in place of a balance exercise (the upper-body place went to the hand exercise)" in lines[1]
+
+
+def test_the_same_note_from_two_conditions_shows_once(db):
+    pendulum = next(e for e in plans.candidates(db, ["shoulder_pain", "chronic_back_pain", "spondylosis"], 45, 24.0)[0]
+                    if e["activity_type"] == "pendulum")
+    assert pendulum["notes"].count("Lean on a table") == 1
+
+
+def test_spondylosis_and_back_pain_have_different_labels():
+    assert plans.WHY_LABELS["spondylosis"] != plans.WHY_LABELS["chronic_back_pain"]
