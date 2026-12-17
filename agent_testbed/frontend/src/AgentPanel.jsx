@@ -54,8 +54,11 @@ export default function AgentPanel({ patientId, version, onChanged }) {
 
   return (
     <>
-      <div className="card row-between">
-        <span className="small muted">{busy ? "Assessing the record and drafting… (about 20 s)" : "Exercise plan"}</span>
+      <div className="card row-between plan-bar">
+        <span className="plan-bar-title">
+          <span>Exercise plan</span>
+          {busy && <span className="small muted busy-line"><span className="spinner" aria-hidden="true" />Assessing the record and drafting… (about 20 s)</span>}
+        </span>
         <label className="small inline" title="Older readings can only make the plan stricter. Lab results always count for 6 months.">
           Readings from{" "}
           <select value={readingDays} onChange={(e) => setReadingDays(Number(e.target.value))} disabled={busy}>
@@ -75,12 +78,17 @@ export default function AgentPanel({ patientId, version, onChanged }) {
       {pending && (
         <ReviewCard key={pending.id} p={pending} patientId={patientId} assessment={assessment} onChanged={onChanged} />
       )}
-      <div className="card">
-        <div className="row-between">
-          <h3>Current plan</h3>
+      <div className="card current-plan">
+        <div className="row-between current-head">
+          <h2>Current plan</h2>
           {plan && !editing && (
-            <button className="link" onClick={() => { setEditStart(null); setEditing(true); }}>
-              ✎ Edit plan
+            <button className="btn-secondary btn-icon" onClick={() => { setEditStart(null); setEditing(true); }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+                   strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+              </svg>
+              Edit plan
             </button>
           )}
         </div>
@@ -95,13 +103,18 @@ export default function AgentPanel({ patientId, version, onChanged }) {
             </div>
             {/* 2026-12-10 (D1): the instructions aren't repeated here: the doctor read them before
                 approving. They stay in the plan editor and on the patient page. */}
-            {plan.exercises.map((e, i) => (
-              <div key={i} className="small row-item">
-                • {e.name}: {e.sets} × {e.amount} {e.unit}
-                {e.days_per_week ? `, ${e.days_per_week >= 7 ? "every day" : `${e.days_per_week} days a week`}` : ""}{" "}
-                {e.notes && <span className="muted">({e.notes})</span>}
-              </div>
-            ))}
+            <div className="plan-rows">
+              {plan.exercises.map((e, i) => (
+                <div key={i} className="small plan-row">
+                  <span className="plan-row-name">{e.name}</span>
+                  <span className="plan-row-dose">{e.sets} × {e.amount} {e.unit}</span>
+                  {e.days_per_week ? (
+                    <span className="plan-row-days">{e.days_per_week >= 7 ? "every day" : `${e.days_per_week} days a week`}</span>
+                  ) : null}
+                  {e.notes && <span className="muted plan-row-note">({e.notes})</span>}
+                </div>
+              ))}
+            </div>
             <PlanProgress patientId={patientId} plan={plan} version={version} />
           </>
         ) : (
@@ -191,15 +204,25 @@ function PlanIssues({ patientId, plan, version, onChanged, onApply }) {
   const shown = [...open, ...issues.filter((x) => x.resolved_on)];
   return (
     <div className={`plan-issues ${open.length ? "" : "all-resolved"}`}>
-      <strong className="small">
-        {open.length ? `⚠ Problems reported by the patient: ${open.length} open` : "Problems reported by the patient: all resolved"}
-        {issues.length > open.length && open.length ? ` · ${issues.length - open.length} resolved` : ""}
-      </strong>
+      <div className="issues-head">
+        <span className="issues-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+               strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 9v4M12 17h.01" />
+            <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+          </svg>
+        </span>
+        <strong>
+          {open.length ? `Problems reported by the patient: ${open.length} open` : "Problems reported by the patient: all resolved"}
+          {issues.length > open.length && open.length ? ` · ${issues.length - open.length} resolved` : ""}
+        </strong>
+      </div>
       {shown.map((x) => {
         const current = x.plan_id === currentPlanId;
         const inPlan = current && plan?.exercises.some((e) => e.activity_type === x.activity_type);
         return (
-          <div key={x.id} className={`small issue-block ${x.resolved_on ? "resolved" : ""}`}>
+          <div key={x.id}
+               className={`small issue-block ${x.resolved_on ? "resolved" : ""} ${!x.resolved_on && x.warning?.length ? "has-warning" : ""}`}>
             <div className="row-item issue-row">
               <span>
                 <strong>{x.day}</strong> · {x.exercise}
@@ -262,8 +285,8 @@ function Suggestion({ x, inPlan, busy, onApply, onDismiss, onAgain }) {
       {s.ask && <div>Ask: “{s.ask}”</div>}
       <div className="actions">
         {canApply && <button className="primary small" disabled={busy} onClick={onApply}>Apply in plan editor</button>}
+        <button className="btn-secondary small" disabled={busy} onClick={onAgain}>{busy ? "Working…" : "Suggest again"}</button>
         <button className="link" disabled={busy} onClick={onDismiss}>Dismiss</button>
-        <button className="link" disabled={busy} onClick={onAgain}>{busy ? "Working…" : "Suggest again"}</button>
       </div>
     </div>
   );
@@ -383,7 +406,7 @@ function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
         <textarea rows={6} value={instructions} onChange={(e) => setInstructions(e.target.value)} />
       </label>
       {error && <p className="error small">{error}</p>}
-      <div className="actions">
+      <div className="actions review-actions">
         <input value={reviewer} onChange={(e) => setReviewer(e.target.value)} maxLength={100}
                placeholder="Your name (optional)" aria-label="Your name (optional)" />
         <button className="primary" disabled={saving || !instructions.trim()} onClick={save}>
@@ -765,11 +788,11 @@ function ReviewCard({ p, patientId, assessment, onChanged }) {
   const otherToAdd = unused.filter((c) => c.verdict !== "safe" && c.verdict !== "modify");
   const verdictOf = (kind) => catalog.find((c) => c.activity_type === kind);
   return (
-    <div className={`card notice ${p.source === "doctor" ? "priority" : "routine"}`}>
-      <div className="row-between">
-        <strong>Plan to review</strong>
-        <span>
-          <span className={`badge ${p.source === "doctor" ? "priority" : "routine"}`}>{SOURCE[p.source] || p.source}</span>{" "}
+    <div className={`card notice review-card ${p.source === "doctor" ? "priority" : "routine"}`}>
+      <div className="row-between review-head">
+        <h2>Plan to review</h2>
+        <span className="review-badges">
+          <span className={`badge ${p.source === "doctor" ? "priority" : "routine"}`}>{SOURCE[p.source] || p.source}</span>
           <span className="badge">{KIND[p.kind] || p.kind}</span>
         </span>
       </div>
@@ -777,33 +800,39 @@ function ReviewCard({ p, patientId, assessment, onChanged }) {
         <AssessmentView a={assessment}
                         crossed={Object.fromEntries(buttons.conditions.filter((c) => c.crossed).map((c) => [c.code, c.crossed]))} />
       )}
-      {p.ask_first?.length > 0 && (
-        // Fix 11 (2026-11-20): the same questions for every patient of a kind, a reminder (nothing to tick).
-        <div className="small">
-          <strong>Ask before approving</strong>
-          <ul>
-            {p.ask_first.map((q, i) => (
-              <li key={i}>{q}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {p.source === "doctor" ? (
-        <p className="small">No AI draft for this patient. Add exercises below and write the instructions.</p>
-      ) : (
-        // Fix 17 B (2026-12-01): the summary open, one bullet per line like "Ask before approving";
-        // the full rule lines folded under "Details".
-        <div className="small">
-          <strong>Why this draft</strong>
-          <Bullets text={p.reason} />
-          {p.reason_details && (
-            <details>
-              <summary>Details</summary>
-              <Bullets text={p.reason_details} />
-            </details>
-          )}
-        </div>
-      )}
+      {/* UI redesign (step 4): "Why this draft" and "Ask before approving" side by side. */}
+      <div className="review-info">
+        {p.source === "doctor" ? (
+          <div className="small info-box">
+            <strong>No AI draft for this patient</strong>
+            <p>Add exercises below and write the instructions.</p>
+          </div>
+        ) : (
+          // Fix 17 B (2026-12-01): the summary open, one bullet per line like "Ask before approving";
+          // the full rule lines folded under "Details".
+          <div className="small info-box">
+            <strong>Why this draft</strong>
+            <Bullets text={p.reason} />
+            {p.reason_details && (
+              <details>
+                <summary>Details</summary>
+                <Bullets text={p.reason_details} />
+              </details>
+            )}
+          </div>
+        )}
+        {p.ask_first?.length > 0 && (
+          // Fix 11 (2026-11-20): the same questions for every patient of a kind, a reminder (nothing to tick).
+          <div className="small info-box ask">
+            <strong>Ask before approving</strong>
+            <ul>
+              {p.ask_first.map((q, i) => (
+                <li key={i}>{q}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
       {p.changes.length > 0 && (
         <table className="small">
           <tbody>
@@ -875,16 +904,21 @@ function ReviewCard({ p, patientId, assessment, onChanged }) {
                   placeholder={p.source === "doctor" ? "Write the plan for the patient" : ""} />
       </label>
       {error && <p className="error small">{error}</p>}
-      <div className="actions">
+      <div className="actions review-actions">
         <input value={reviewer} onChange={(e) => setReviewer(e.target.value)} maxLength={100}
                placeholder="Your name (optional)" aria-label="Your name (optional)" />
-        <button className="primary" disabled={!instructions.trim()}
-                onClick={() => act("approve", { instructions, exercises: exercises.map(payload), note: note || null })}>
-          Approve
-        </button>
-        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (required to reject)" />
-        <button className="link danger" disabled={!note.trim()} onClick={() => act("reject", { note })}>
+        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (required to reject)"
+               aria-label="Note (required to reject)" />
+        <button className="btn-danger" disabled={!note.trim()} onClick={() => act("reject", { note })}>
           Reject
+        </button>
+        <button className="primary btn-icon" disabled={!instructions.trim()}
+                onClick={() => act("approve", { instructions, exercises: exercises.map(payload), note: note || null })}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"
+               strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          Approve plan
         </button>
       </div>
     </div>
