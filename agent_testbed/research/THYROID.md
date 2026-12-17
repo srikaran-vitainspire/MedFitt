@@ -272,9 +272,9 @@ For the "why" under each exercise (plan C). Numbers only from the trial:
 
 | condition_code | activity_type | benefit | source |
 |---|---|---|---|
-| hypothyroid | walk | in women with an underactive thyroid on treatment, walking-type (aerobic) training 3 days a week for 12 weeks improved fitness, blood fats and physical quality of life | research/THYROID.md (Ahmad 2023) |
+| hypothyroid | walk | in women with an underactive thyroid taking thyroid tablets, walking-type (aerobic) training 3 days a week for 12 weeks improved fitness, blood fats and physical quality of life | research/THYROID.md (Ahmad 2023) |
 | hypothyroid | march_in_place | (same as walk) | research/THYROID.md (Ahmad 2023) |
-| hypothyroid | sit_to_stand | in women with an underactive thyroid on treatment, strength training 3 days a week for 12 weeks improved blood fats and physical quality of life; with walking added it helped mood-related quality of life most | research/THYROID.md (Ahmad 2023) |
+| hypothyroid | sit_to_stand | in women with an underactive thyroid taking thyroid tablets, strength training 3 days a week for 12 weeks improved blood fats and physical quality of life; with walking added it helped mood-related quality of life most | research/THYROID.md (Ahmad 2023) |
 | hypothyroid | wall_pushup | (same as sit_to_stand) | research/THYROID.md (Ahmad 2023) |
 | hypothyroid | mini_squat | (same as sit_to_stand) | research/THYROID.md (Ahmad 2023) |
 | hypothyroid | calf_raise | (same as sit_to_stand) | research/THYROID.md (Ahmad 2023) |
