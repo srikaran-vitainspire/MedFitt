@@ -172,7 +172,7 @@ EVIDENCE_NAMES = {"bp_controlled": "BP", "diabetes_controlled": "Diabetes", "ast
 WHY_LABELS = {**EVIDENCE_NAMES, "obesity": "Weight", "skin_fungal": "Tinea", "skin_dermatitis": "Skin",
               "chronic_back_pain": "Back", "herniated_disk": "Back", "degenerative_disc": "Back",
               "spinal_stenosis": "Back", "spondylosis": "Back", "arthritis_knee": "Knee", "arthritis_hip": "Hip",
-              "osteoarthritis": "Joints",
+              "osteoarthritis": "Joints", "anaemia": "Anaemia",
               "hand_pain": "Hands", "carpal_tunnel": "Hands", "prediabetes": "Prediabetes",
               "high_cholesterol": "Cholesterol", "hypothyroid": "Thyroid", "bursitis": "Hip",
               "sprain_strain": "Sprain", "depression": "Mood", "anxiety": "Mood", "pcos": "PCOS", "gout": "Gout"}

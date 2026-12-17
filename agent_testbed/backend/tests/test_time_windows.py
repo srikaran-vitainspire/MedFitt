@@ -61,7 +61,8 @@ def test_csv_values():
                  ("skin_infection", "diagnosis"): 30, ("skin_infection", "complaint"): 30,  # shingles etc. (2026-11-17)
                  ("latest_visit", "record"): 30,  # older latest visit: a provisional draft (fix 12, 2026-11-20)
                  ("review", "plan"): 28,  # an approved plan's review date (fix 14, 2026-11-20)
-                 ("fever", "complaint"): 90}  # a recent fever, for joint pain (research/OSTEOARTHRITIS.md)
+                 ("fever", "complaint"): 90,  # a recent fever, for joint pain (research/OSTEOARTHRITIS.md)
+                 ("anaemia", "diagnosis"): 365}  # a visit's anaemia counts a year (research/ANAEMIA.md)
 
 
 # ── Diagnoses ───────────────────────────────────────────────────────────────

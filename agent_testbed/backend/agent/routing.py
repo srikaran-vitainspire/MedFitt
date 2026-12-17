@@ -510,6 +510,52 @@ def _resolve_osteoarthritis(findings: list[Finding], context: dict, ref: Referen
     return concerns
 
 
+# Anaemia (research/ANAEMIA.md, 2026-12-17; provisional, not clinically
+# reviewed). How hard is decided by the Hb (data/reading_rules.csv: below 8 no
+# plan, below 10 no vigorous; no Hb: the card leaves vigorous out). Here: a
+# sign of bleeding in a recent complaint stops the draft whatever the Hb (the
+# card's stop signs apply only while the Hb is missing), and two lines for the
+# doctor, never a stop: age 60+ (a bleeding cause must be looked for; NICE
+# NG12) and a latest Hb in the normal range (it may be treated: cross it out).
+ANAEMIA_CHECK_AGE = 60
+HB_NORMAL = {"FEMALE": 12.0, "MALE": 13.0}  # WHO 2024; sex not known: the higher one
+_BLEEDING = [words(p) for p in ("black stool", "black stools", "melena", "malena", "blood in stool",
+                                "blood in stools", "blood in the stool", "bleeding per rectum", "rectal bleeding",
+                                "vomiting blood", "blood vomiting", "haematemesis", "hematemesis")]
+
+
+def _anaemia_lines(codes: set[str], context: dict, ref: Reference | None,
+                   today: date | None) -> tuple[list[str], list[str]]:
+    """(severe reasons, concerns) for a patient with anaemia."""
+    if "anaemia" not in codes:
+        return [], []
+    reasons, concerns = [], []
+    days = ref.complaint_days() if ref else RECENT_DAYS
+    for v in context.get("visits_all") or context.get("visits") or []:
+        complaint, day = v.get("complaint"), v.get("date")
+        if complaint and day and (today is None or is_recent(day, today, days)) \
+                and any(has_phrase(words(complaint), p) for p in _BLEEDING):
+            reasons.append(f"Anaemia, and a sign of bleeding in the complaint on {str(day)[:10]}: "
+                           f"\"{complaint.strip()}\". A doctor first.")
+            break
+    age = (context.get("patient") or {}).get("age")
+    if age is not None and age >= ANAEMIA_CHECK_AGE:
+        concerns.append(f"Anaemia at {age}: in men and in women after the menopause, iron-deficiency anaemia "
+                        "needs a check for a bleeding cause (NICE: urgent at 60 and over). Check the cause has "
+                        "been looked for before approving.")
+    if today is not None:
+        vitals = context.get("vitals_recent") or [{**v.get("vitals", {}), "date": v["date"]}
+                                                  for v in context.get("visits") or []]
+        window = (ref.windows.get(("hb", "reading")) if ref else None) or READING_WINDOWS["hb"]
+        hb = latest_readings(vitals, today, windows={"hb": window})["hb"]
+        sex = str((context.get("patient") or {}).get("sex") or "").upper()
+        normal = HB_NORMAL.get(sex, max(HB_NORMAL.values()))
+        if hb and hb["value"] >= normal:
+            concerns.append(f"Latest Hb {hb['value']:g} g/dL on {hb['date']} is in the normal range: the anaemia "
+                            "may be treated. Cross it out if so.")
+    return reasons, concerns
+
+
 # The AI sometimes names the record's raw fields in `where` ("visit 2026-10-01,
 # diagnosis_provisional"): shown as the rules word them.
 _WHERE_WORDS = {"diagnosis_provisional": "diagnosis", "diagnosis_confirmed": "diagnosis",
@@ -666,6 +712,9 @@ def finalize(context: dict, ref: Reference, rules: RuleResult, ai: dict | None,
             reasons.append(line)
     thin_reasons, thin_concerns = _underweight(context)
     reasons += thin_reasons
+    anaemia_reasons, anaemia_concerns = _anaemia_lines(set(grouped), context, ref, today or context.get("as_of"))
+    reasons += anaemia_reasons
+    concerns += anaemia_concerns
     concerns += oa_concerns + thin_concerns + _height_concerns(context) + _short_illness_concerns(context) + _low_bp_concerns(context)
     # Fix 16a (2026-11-21): a weight that jumps and comes back; a fast pulse at several visits.
     concerns += weight_concerns(context) + pulse_concerns(context, today or context.get("as_of"),

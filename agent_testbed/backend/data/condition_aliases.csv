@@ -9,7 +9,7 @@ long_term_condition,Depression,depression,
 long_term_condition,Anxiety Disorder,anxiety,
 long_term_condition,Asthma,asthma_any,"controlled or not is decided by the rules (complaints, emergency visits, SpO2)"
 long_term_condition,COPD,copd,
-long_term_condition,Chronic Anaemia,other_unlisted,no exercise rules of ours: doctor decides
+long_term_condition,Chronic Anaemia,anaemia,the Hb decides how hard (research/ANAEMIA.md, 2026-12-17)
 long_term_condition,Osteoarthritis,oa_any,"osteoarthritis, joint not named: the rules decide (research/OSTEOARTHRITIS.md, 2026-12-16)"
 long_term_condition,Rheumatoid Arthritis,other_unlisted,no exercise rules of ours: doctor decides
 long_term_condition,Chronic Kidney Disease,other_unlisted,serious illness: doctor decides
@@ -238,3 +238,30 @@ text,kidney failure,other_unlisted,"serious illness: doctor decides (2026-12-01;
 text,esrd,other_unlisted,"serious illness: doctor decides (2026-12-01; the AI found it only from free text before)"
 text,tuberculosis,other_unlisted,"serious illness: doctor decides (2026-12-01; the AI found it only from free text before)"
 text,koch,other_unlisted,"serious illness: doctor decides (2026-12-01; the AI found it only from free text before)"
+text,anaemia,anaemia,research/ANAEMIA.md (2026-12-17)
+text,anemia,anaemia,research/ANAEMIA.md (2026-12-17)
+text,chronic anaemia,anaemia,research/ANAEMIA.md (2026-12-17)
+text,chronic anemia,anaemia,research/ANAEMIA.md (2026-12-17)
+text,iron deficiency anaemia,anaemia,research/ANAEMIA.md (2026-12-17)
+text,iron deficiency anemia,anaemia,research/ANAEMIA.md (2026-12-17)
+text,ida,anaemia,research/ANAEMIA.md (2026-12-17)
+text,iron deficiency,anaemia,research/ANAEMIA.md (2026-12-17)
+text,microcytic anaemia,anaemia,research/ANAEMIA.md (2026-12-17)
+text,microcytic anemia,anaemia,research/ANAEMIA.md (2026-12-17)
+text,nutritional anaemia,anaemia,research/ANAEMIA.md (2026-12-17)
+text,nutritional anemia,anaemia,research/ANAEMIA.md (2026-12-17)
+text,low hb,anaemia,research/ANAEMIA.md (2026-12-17)
+text,low haemoglobin,anaemia,research/ANAEMIA.md (2026-12-17)
+text,low hemoglobin,anaemia,research/ANAEMIA.md (2026-12-17)
+text,sickle cell,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
+text,sickle cell disease,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
+text,sickle cell anaemia,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
+text,sickle cell anemia,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
+text,thalassaemia major,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
+text,thalassemia major,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
+text,aplastic anaemia,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
+text,aplastic anemia,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
+text,haemolytic anaemia,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
+text,hemolytic anaemia,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
+text,haemolytic anemia,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
+text,hemolytic anemia,blood_disorder,specialist anaemia: doctor decides (research/ANAEMIA.md, 2026-12-17)
