@@ -11,7 +11,7 @@ from sqlalchemy import select
 from agent.conditions import Finding, load_reference, rule_findings
 from agent.routing import finalize
 from store import plans
-from store.models import Condition, ConditionAlias, SafetyRule, WarningComplaint
+from store.models import Condition, ConditionAlias, Exercise, SafetyRule, WarningComplaint
 from store.seed import _aliases, _from_csv, _rows
 from tests.test_balance_slot import slots
 from tests.test_cards import draft
@@ -227,7 +227,7 @@ def test_the_grid_is_the_stricter_of_knee_and_hip(db):
     by = {}
     for r in rows:
         by.setdefault(r.activity_type, {})[r.condition_code] = r.verdict
-    assert len(by) == 53 and all(len(v) == 3 for v in by.values())
+    assert len(by) == 64 and all(len(v) == 3 for v in by.values())
     for activity, v in by.items():
         assert rank[v["osteoarthritis"]] == max(rank[v["arthritis_knee"]], rank[v["arthritis_hip"]]), activity
 
@@ -235,8 +235,9 @@ def test_the_grid_is_the_stricter_of_knee_and_hip(db):
 def test_the_main_condition_place_gets_a_leg_strength_exercise(db):
     s = slots(db, ["osteoarthritis"], ["osteoarthritis"], 50, 24.0)
     assert "balance" not in s and s[plans.MAIN_SLOT]
-    assert all(a in {"sit_to_stand", "seated_knee_extension", "standing_hip_abduction", "mini_squat"}
-               for a in s[plans.MAIN_SLOT])
+    leg = set(db.scalars(select(Exercise.activity_type).where(Exercise.exercise_type == "strength",
+                                                              Exercise.body_part == "lower")))
+    assert all(a in leg for a in s[plans.MAIN_SLOT])  # any leg strength (more of them since 2026-12-18)
 
 
 def test_the_why_label_and_the_ask_question(db):

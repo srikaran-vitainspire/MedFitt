@@ -149,4 +149,7 @@ def test_every_obesity_research_line_loads():
                      "seated_knee_extension", "standing_hip_abduction", "mini_squat", "glute_bridge", "wall_pushup",
                      # 2026-12-18: the 11 new strength exercises
                      "bottle_curl", "side_arm_raise", "bottle_row", "bottle_press", "table_pushup", "bottle_chest_press",
-                     "triceps_extension", "standing_hip_extension", "standing_knee_curl", "toe_lift", "step_up"}
+                     "triceps_extension", "standing_hip_extension", "standing_knee_curl", "toe_lift", "step_up",
+                     # batch 2
+                     "brisk_walk", "carry_bags", "cycling", "knee_extension_bag", "seated_arm_leg_march", "side_steps",
+                     "sit_to_stand_bottle", "seated_punches"}

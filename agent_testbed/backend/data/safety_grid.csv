@@ -1536,3 +1536,322 @@ heel_pain,step_up,modify,Put the whole foot on the step; stop if the heel hurts.
 heel_pain,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
 heel_pain,soleus_raise,modify,Lift the heels gently; stop if the heel hurts.,52,product-team (not clinically reviewed),2026-12-18
 heel_pain,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,carry_bags,modify,"Light bags, one in each hand so the load is even; stand tall and stop if the back hurts.",60,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,seated_twist,modify,"Seated and gentle, but it is direct lateral spine flexion. Keep the range small and stop at any symptom change.",62,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+herniated_disk,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+herniated_disk,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+herniated_disk,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+herniated_disk,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+herniated_disk,sit_to_stand_bottle,modify,Lean forward from the hips with a straight back; don't round the lower back. Stop if leg pain starts.,57,product-team (not clinically reviewed),2026-12-18
+herniated_disk,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+herniated_disk,carry_bags,modify,"Light bags, one in each hand so the load is even; stand tall and stop if the back hurts.",59,product-team (not clinically reviewed),2026-12-18
+herniated_disk,seated_knee_lift,modify,Lift one knee at a time and keep the back straight; stop if leg pain starts.,60,product-team (not clinically reviewed),2026-12-18
+herniated_disk,seated_twist,avoid,Twisting with a weight loads the discs: leave it out with a slipped disc.,61,product-team (not clinically reviewed),2026-12-18
+herniated_disk,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+herniated_disk,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,sit_to_stand_bottle,modify,Lean forward from the hips with a straight back; don't round the lower back. Stop if leg pain starts.,57,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,carry_bags,modify,"Light bags, one in each hand so the load is even; stand tall and stop if the back hurts.",59,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,seated_twist,modify,No bottle; turn only a little and slowly; stop if the back hurts.,61,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,carry_bags,modify,"Light bags, one in each hand so the load is even; stand tall and stop if the back hurts.",59,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,seated_knee_lift,modify,Lift one knee at a time and keep the back straight; stop if leg pain starts.,60,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,seated_twist,modify,No bottle; turn only a little and slowly; stop if the back or leg hurts.,61,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+spondylosis,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+spondylosis,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+spondylosis,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+spondylosis,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+spondylosis,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+spondylosis,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+spondylosis,carry_bags,modify,"Light bags, one in each hand so the load is even; stand tall and stop if the back hurts.",60,product-team (not clinically reviewed),2026-12-18
+spondylosis,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+spondylosis,seated_twist,modify,"Seated and gentle, but it is direct lateral spine flexion. Keep the range small and stop at any symptom change.",62,product-team (not clinically reviewed),2026-12-18
+spondylosis,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+spondylosis,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,cycling,modify,"Easy pace on flat ground; if getting on hurts the hip, walk instead.",55,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,side_steps,modify,Small steps; stop if the hip hurts.,56,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,brisk_walk,modify,Walk briskly only if normal walking doesn't hurt the hip.,57,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,sit_to_stand_bottle,modify,Use a higher chair and push with the hands if needed; stop before hip pain.,58,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,carry_bags,modify,Light bags and short distances; stop if the hip hurts.,60,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,seated_knee_lift,modify,"Lift one knee at a time, only a little; stop if the hip hurts.",61,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+bursitis,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+bursitis,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+bursitis,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+bursitis,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+bursitis,sit_to_stand_bottle,modify,"If the bursitis is in the hip or knee, use a higher chair and a small range; stop if it hurts.",58,product-team (not clinically reviewed),2026-12-18
+bursitis,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+bursitis,carry_bags,modify,"If the bursitis is in the shoulder, elbow, hip or knee, use light bags and stop if it hurts.",60,product-team (not clinically reviewed),2026-12-18
+bursitis,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+bursitis,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+bursitis,tai_chi_arms,modify,"If the bursitis is in the shoulder, circling is direct impingement. Small range only.",63,product-team (not clinically reviewed),2026-12-18
+bursitis,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,sit_to_stand_bottle,modify,"Hold the bottle against the chest with the forearms, wrists straight; stop if the hand tingles.",58,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,carry_bags,modify,"Light bags with the handles over the forearm, wrists straight; stop if the hand tingles.",60,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+sprain_strain,seated_arm_leg_march,modify,"Injury site is not captured, so no movement can be assumed clear of it. Avoid anything that loads the injured area.",54,product-team (not clinically reviewed),2026-12-18
+sprain_strain,cycling,modify,"Injury site is not captured, so no movement can be assumed clear of it. Avoid anything that loads the injured area.",55,product-team (not clinically reviewed),2026-12-18
+sprain_strain,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+sprain_strain,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+sprain_strain,sit_to_stand_bottle,modify,"Injury site is not captured, so no movement can be assumed clear of it. Avoid anything that loads the injured area.",58,product-team (not clinically reviewed),2026-12-18
+sprain_strain,knee_extension_bag,modify,"Injury site is not captured, so no movement can be assumed clear of it. Avoid anything that loads the injured area.",59,product-team (not clinically reviewed),2026-12-18
+sprain_strain,carry_bags,modify,"The injury site isn't recorded: skip it if the injury is in the arm, back or leg.",60,product-team (not clinically reviewed),2026-12-18
+sprain_strain,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+sprain_strain,seated_twist,modify,"Injury site is not captured, so no movement can be assumed clear of it. Avoid anything that loads the injured area.",62,product-team (not clinically reviewed),2026-12-18
+sprain_strain,tai_chi_arms,modify,"Injury site is not captured, so no movement can be assumed clear of it. Avoid anything that loads the injured area.",63,product-team (not clinically reviewed),2026-12-18
+sprain_strain,tandem_stand,modify,"Injury site is not captured, so no movement can be assumed clear of it. Avoid anything that loads the injured area.",64,product-team (not clinically reviewed),2026-12-18
+gout,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+gout,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+gout,side_steps,modify,Weight-bearing and foot/ankle movement should be reduced or paused during an acute flare. Fine between episodes.,56,product-team (not clinically reviewed),2026-12-18
+gout,brisk_walk,modify,Weight-bearing and foot/ankle movement should be reduced or paused during an acute flare. Fine between episodes.,57,product-team (not clinically reviewed),2026-12-18
+gout,sit_to_stand_bottle,modify,Loads the knees and ankles: reduce or pause during an acute flare. Fine between episodes.,58,product-team (not clinically reviewed),2026-12-18
+gout,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+gout,carry_bags,modify,Loads the feet and ankles: reduce or pause during an acute flare. Fine between episodes.,60,product-team (not clinically reviewed),2026-12-18
+gout,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+gout,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+gout,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+gout,tandem_stand,modify,Loads the feet and ankles: reduce or pause during an acute flare. Fine between episodes.,64,product-team (not clinically reviewed),2026-12-18
+none,seated_arm_leg_march,safe,"No condition selected — standard program, no exclusions.",54,product-team (not clinically reviewed),2026-12-18
+none,cycling,safe,"No condition selected — standard program, no exclusions.",55,product-team (not clinically reviewed),2026-12-18
+none,side_steps,safe,"No condition selected — standard program, no exclusions.",56,product-team (not clinically reviewed),2026-12-18
+none,brisk_walk,safe,"No condition selected — standard program, no exclusions.",57,product-team (not clinically reviewed),2026-12-18
+none,sit_to_stand_bottle,safe,"No condition selected — standard program, no exclusions.",58,product-team (not clinically reviewed),2026-12-18
+none,knee_extension_bag,safe,"No condition selected — standard program, no exclusions.",59,product-team (not clinically reviewed),2026-12-18
+none,carry_bags,safe,"No condition selected — standard program, no exclusions.",60,product-team (not clinically reviewed),2026-12-18
+none,seated_knee_lift,safe,"No condition selected — standard program, no exclusions.",61,product-team (not clinically reviewed),2026-12-18
+none,seated_twist,safe,"No condition selected — standard program, no exclusions.",62,product-team (not clinically reviewed),2026-12-18
+none,tai_chi_arms,safe,"No condition selected — standard program, no exclusions.",63,product-team (not clinically reviewed),2026-12-18
+none,tandem_stand,safe,"No condition selected — standard program, no exclusions.",64,product-team (not clinically reviewed),2026-12-18
+prediabetes,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+prediabetes,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+prediabetes,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+prediabetes,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+prediabetes,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+prediabetes,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+prediabetes,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+prediabetes,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+prediabetes,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+prediabetes,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+prediabetes,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+pcos,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+pcos,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+pcos,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+pcos,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+pcos,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+pcos,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+pcos,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+pcos,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+pcos,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+pcos,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+pcos,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+depression,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+depression,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+depression,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+depression,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+depression,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+depression,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+depression,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+depression,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+depression,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+depression,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+depression,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+anxiety,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+anxiety,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+anxiety,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+anxiety,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+anxiety,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+anxiety,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+anxiety,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+anxiety,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+anxiety,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+anxiety,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+anxiety,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+obesity,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+obesity,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+obesity,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+obesity,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+obesity,sit_to_stand_bottle,modify,Use a sturdy chair; armrests help if standing up is hard.,58,product-team (not clinically reviewed),2026-12-18
+obesity,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+obesity,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+obesity,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+obesity,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+obesity,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+obesity,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,cycling,modify,"Easy pace on flat ground, seat high enough that the knee is only slightly bent; stop if the knee hurts.",55,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,side_steps,modify,"Small steps, knees soft; stop if the knee hurts.",56,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,brisk_walk,modify,Walk briskly only if normal walking doesn't hurt the knee.,57,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,sit_to_stand_bottle,modify,Use a higher chair and push with the hands; stop if knee pain increases.,58,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,knee_extension_bag,modify,Start without the bag; add it only when straightening doesn't hurt.,59,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,carry_bags,modify,Light bags and short distances; stop if the knee hurts.,60,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+bp_controlled,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+bp_controlled,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+bp_controlled,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+bp_controlled,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+bp_controlled,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+bp_controlled,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+bp_controlled,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+bp_controlled,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+bp_controlled,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+bp_controlled,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+bp_controlled,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+hand_pain,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+hand_pain,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+hand_pain,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+hand_pain,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+hand_pain,sit_to_stand_bottle,modify,"Hold the bottle against the chest with the forearms, not the fingers; skip it if the hands hurt.",58,product-team (not clinically reviewed),2026-12-18
+hand_pain,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+hand_pain,carry_bags,modify,"Light bags with soft handles over the forearm, not gripped; skip it if the hands hurt.",60,product-team (not clinically reviewed),2026-12-18
+hand_pain,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+hand_pain,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+hand_pain,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+hand_pain,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+skin_fungal,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+skin_fungal,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+skin_fungal,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+skin_fungal,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+skin_fungal,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+skin_fungal,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+skin_fungal,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+skin_fungal,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+skin_fungal,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+skin_fungal,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+skin_fungal,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+hypothyroid,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+hypothyroid,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+hypothyroid,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+hypothyroid,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+hypothyroid,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+hypothyroid,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+hypothyroid,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+hypothyroid,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+hypothyroid,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+hypothyroid,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+hypothyroid,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,cycling,modify,"Easy pace on flat ground, seat high enough; stop if a joint hurts.",55,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,side_steps,modify,Small steps; stop if a joint hurts.,56,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,brisk_walk,modify,Walk briskly only if normal walking doesn't hurt the joints.,57,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,sit_to_stand_bottle,modify,Use a higher chair and push with the hands; stop if knee or hip pain increases.,58,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,knee_extension_bag,modify,Start without the bag; add it only when straightening doesn't hurt.,59,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,carry_bags,modify,Light bags and short distances; stop if a joint hurts.,60,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,seated_knee_lift,modify,"Lift one knee at a time, only a little; stop if a joint hurts.",61,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+anaemia,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+anaemia,cycling,modify,"Easy pace only: anaemia can make you light-headed, and a fall from a bicycle is serious.",55,product-team (not clinically reviewed),2026-12-18
+anaemia,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+anaemia,brisk_walk,modify,Brisk pace only if normal walking is easy; stop if you feel light-headed or breathless.,57,product-team (not clinically reviewed),2026-12-18
+anaemia,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+anaemia,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+anaemia,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+anaemia,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+anaemia,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+anaemia,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+anaemia,tandem_stand,modify,Hold a support: anaemia can make you light-headed.,64,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,seated_arm_leg_march,modify,"Swing the painful arm only as far as is comfortable, or keep it still.",54,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,side_steps,safe,"Gentle, low-load movement with no specific concern for this condition.",56,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,carry_bags,modify,Light bags; stop if the shoulder hurts.,60,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,seated_twist,modify,Keep the painful arm down; don't reach over your head with it.,62,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,tai_chi_arms,modify,Raise the painful arm only as far as is comfortable.,63,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,tandem_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",64,product-team (not clinically reviewed),2026-12-18
+heel_pain,seated_arm_leg_march,safe,"Gentle, low-load movement with no specific concern for this condition.",54,product-team (not clinically reviewed),2026-12-18
+heel_pain,cycling,safe,"Gentle, low-load movement with no specific concern for this condition.",55,product-team (not clinically reviewed),2026-12-18
+heel_pain,side_steps,modify,March in shoes on a soft mat; stop if the heel hurts.,56,product-team (not clinically reviewed),2026-12-18
+heel_pain,brisk_walk,modify,"Short walks on even ground in supportive shoes, not barefoot or in flat slippers. If the heel hurts more the next morning, walk less.",57,product-team (not clinically reviewed),2026-12-18
+heel_pain,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
+heel_pain,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
+heel_pain,carry_bags,modify,"In shoes, short distances; stop if the heel hurts.",60,product-team (not clinically reviewed),2026-12-18
+heel_pain,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
+heel_pain,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
+heel_pain,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18
+heel_pain,tandem_stand,modify,Wear shoes; stop if the heel hurts.,64,product-team (not clinically reviewed),2026-12-18

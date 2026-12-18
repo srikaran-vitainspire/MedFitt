@@ -143,8 +143,9 @@ def test_hb_11_leaves_nothing_out(db):
 def test_the_grid(db):
     rows = {r.activity_type: r.verdict for r in
             db.scalars(select(SafetyRule).where(SafetyRule.condition_code == "anaemia"))}
-    assert len(rows) == 53
-    assert {a for a, v in rows.items() if v != "safe"} == {"running", "single_leg_stand", "heel_toe_walk", "glute_bridge", "pendulum", "bottle_row", "step_up"}
+    assert len(rows) == 64
+    assert {a for a, v in rows.items() if v != "safe"} == {"running", "single_leg_stand", "heel_toe_walk", "glute_bridge", "pendulum", "bottle_row", "step_up",
+                                                                      "brisk_walk", "cycling", "tandem_stand"}
     assert set(rows.values()) <= {"safe", "modify"}
 
 
