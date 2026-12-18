@@ -27,7 +27,7 @@ def test_p1_the_balance_place_goes_to_bp(db):
     """6959e408 (57, BP main): Side Leg Raise or Mini Squat, both with a BP research line."""
     s = slots(db, BP, ["bp_controlled"], 57, 31.2, P1_READINGS)
     assert "balance" not in s
-    assert s[plans.MAIN_SLOT] == ["standing_hip_abduction", "mini_squat"]
+    assert s[plans.MAIN_SLOT] == ["standing_hip_abduction", "mini_squat", "bottle_row"]  # Row: 2026-12-18
     assert s["breathing"][0] == "slow_breathing"  # breathing keeps its own place
     assert list(s) == ["leg strength", "upper-body strength", plans.MAIN_SLOT, "breathing"]
 
@@ -51,7 +51,7 @@ def test_asthma_main_gets_a_second_breathing_exercise(db):
     assert "balance" not in s
     assert s[plans.MAIN_SLOT] == ["pursed_lip_breathing", "slow_breathing"]
     assert s["breathing"] == ["belly_breathing"]
-    assert s["leg strength"][0] == "sit_to_stand" and s["upper-body strength"] == ["wall_pushup"]
+    assert s["leg strength"][0] == "sit_to_stand" and s["upper-body strength"][0] == "wall_pushup"
 
 
 def test_breathing_first_is_for_asthma_only(db):

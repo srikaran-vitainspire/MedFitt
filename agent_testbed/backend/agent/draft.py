@@ -492,7 +492,7 @@ def body_slot_lines(allowed: list[dict], shape: dict, exercises: list[dict]) -> 
     """The "Why this draft" line for each place a hand, shoulder or foot exercise took."""
     options = dict(plan_store.plan_slots(allowed, shape))
     out = []
-    for part, place in plan_store.body_places(allowed).items():
+    for part, place in plan_store.body_places(allowed, shape).items():
         kinds = {o["activity_type"] for o in options.get(part, [])}
         picked = next((x["name"] for x in exercises if x["activity_type"] in kinds), None)
         if picked:

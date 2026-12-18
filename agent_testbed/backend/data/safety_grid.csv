@@ -281,7 +281,7 @@ bursitis,slow_breathing,safe,"Gentle, low-load movement with no specific concern
 bursitis,wall_sit,modify,"If the bursitis is in the hip or knee, the hold presses on it. Shallow bend only; stop if it hurts.",17,product-team (not clinically reviewed),2026-10-28
 carpal_tunnel,march_in_place,safe,"Gentle, low-load movement with no specific concern for this condition.",17,product-team (not clinically reviewed),2026-10-28
 carpal_tunnel,sit_to_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",18,product-team (not clinically reviewed),2026-10-28
-carpal_tunnel,wall_pushup,modify,"Bends the wrists under load. Keep the push small, or push on fists; stop if tingling or numbness starts.",19,product-team (not clinically reviewed),2026-10-28
+carpal_tunnel,wall_pushup,modify,"Bends the wrists under load. Keep the push small, or push on fists; stop if tingling or numbness starts.",40,product-team (not clinically reviewed),2026-10-28
 carpal_tunnel,slow_breathing,safe,"Gentle, low-load movement with no specific concern for this condition.",20,product-team (not clinically reviewed),2026-10-28
 carpal_tunnel,wall_sit,safe,"Gentle, low-load movement with no specific concern for this condition.",21,product-team (not clinically reviewed),2026-10-28
 sprain_strain,march_in_place,safe,"Gentle, low-load movement with no specific concern for this condition.",13,product-team (not clinically reviewed),2026-10-28
@@ -706,7 +706,7 @@ hand_pain,calf_stretch,safe,"Gentle, low-load movement with no specific concern 
 hand_pain,lower_back_side_stretch,safe,"Gentle, low-load movement with no specific concern for this condition.",16,product-team (not clinically reviewed),2026-11-17
 hand_pain,march_in_place,safe,"Gentle, low-load movement with no specific concern for this condition.",17,product-team (not clinically reviewed),2026-11-17
 hand_pain,sit_to_stand,safe,"Gentle, low-load movement with no specific concern for this condition.",18,product-team (not clinically reviewed),2026-11-17
-hand_pain,wall_pushup,modify,Puts weight through the hands. Push on fists or skip it if the hands hurt.,19,product-team (not clinically reviewed),2026-11-17
+hand_pain,wall_pushup,modify,Puts weight through the hands. Push on fists or skip it if the hands hurt.,40,product-team (not clinically reviewed),2026-11-17
 hand_pain,slow_breathing,safe,"Gentle, low-load movement with no specific concern for this condition.",20,product-team (not clinically reviewed),2026-11-17
 hand_pain,wall_sit,safe,"Gentle, low-load movement with no specific concern for this condition.",21,product-team (not clinically reviewed),2026-11-17
 hand_pain,calf_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",22,product-team (not clinically reviewed),2026-11-17
@@ -1089,7 +1089,7 @@ shoulder_pain,plantar_stretch,safe,"Gentle, low-load movement with no specific c
 shoulder_pain,foot_roll,safe,"Gentle, low-load movement with no specific concern for this condition.",35,product-team (not clinically reviewed),2026-12-17
 shoulder_pain,lower_back_side_stretch,modify,Keep the painful arm down; don't reach over your head with it.,36,product-team (not clinically reviewed),2026-12-17
 shoulder_pain,dead_bug,modify,"Keep the painful arm down by your side, or move it only as far as is comfortable.",37,product-team (not clinically reviewed),2026-12-17
-shoulder_pain,wall_pushup,modify,Puts weight through the shoulders: only with a small range and if it doesn't hurt; leave it out if it does.,38,product-team (not clinically reviewed),2026-12-17
+shoulder_pain,wall_pushup,modify,Puts weight through the shoulders: only with a small range and if it doesn't hurt; leave it out if it does.,40,product-team (not clinically reviewed),2026-12-17
 shoulder_pain,running,safe,"Gentle, low-load movement with no specific concern for this condition.",39,product-team (not clinically reviewed),2026-12-17
 heel_pain,plantar_stretch,safe,"Gentle, low-load movement with no specific concern for this condition.",1,product-team (not clinically reviewed),2026-12-17
 heel_pain,calf_stretch,safe,"Gentle, low-load movement with no specific concern for this condition.",2,product-team (not clinically reviewed),2026-12-17
@@ -1130,3 +1130,409 @@ heel_pain,thumb_touch,safe,"Gentle, low-load movement with no specific concern f
 heel_pain,towel_squeeze,safe,"Gentle, low-load movement with no specific concern for this condition.",37,product-team (not clinically reviewed),2026-12-17
 heel_pain,wall_sit,safe,"Gentle, low-load movement with no specific concern for this condition.",38,product-team (not clinically reviewed),2026-12-17
 heel_pain,running,avoid,Running loads the heel hard: walk instead until the heel pain has gone.,39,product-team (not clinically reviewed),2026-12-17
+chronic_back_pain,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,bottle_row,modify,"Keep the back straight and lean only a little, one hand on the table; stop if the back hurts.",42,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,standing_hip_extension,modify,Small movement: keep the back straight and don't arch it; stop if the back hurts.,47,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+chronic_back_pain,chair_yoga,modify,Twist and bend only a little; stop if it hurts.,53,product-team (not clinically reviewed),2026-12-18
+herniated_disk,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",39,product-team (not clinically reviewed),2026-12-18
+herniated_disk,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+herniated_disk,bottle_row,modify,"Keep the back straight and lean only a little, one hand on the table; stop if the back hurts.",41,product-team (not clinically reviewed),2026-12-18
+herniated_disk,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+herniated_disk,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+herniated_disk,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+herniated_disk,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+herniated_disk,standing_hip_extension,modify,Small movement: keep the back straight and don't arch it; stop if the back hurts.,46,product-team (not clinically reviewed),2026-12-18
+herniated_disk,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+herniated_disk,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+herniated_disk,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+herniated_disk,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+herniated_disk,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+herniated_disk,chair_yoga,modify,Skip the forward bend and twist only a little; stop if the back or leg hurts.,52,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",39,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,bottle_row,modify,"Keep the back straight and lean only a little, one hand on the table; stop if the back hurts.",41,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,standing_hip_extension,modify,Small movement: keep the back straight and don't arch it; stop if the back hurts.,46,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+degenerative_disc,chair_yoga,modify,Skip the forward bend and twist only a little; stop if the back or leg hurts.,52,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",39,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,bottle_row,modify,"Keep the back straight and lean only a little, one hand on the table; stop if the back hurts.",41,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,standing_hip_extension,modify,Small movement: keep the back straight and don't arch it; stop if the back hurts.,46,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+spinal_stenosis,chair_yoga,modify,Skip the forward bend and twist only a little; stop if the back or leg hurts.,52,product-team (not clinically reviewed),2026-12-18
+spondylosis,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+spondylosis,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+spondylosis,bottle_row,modify,"Keep the back straight and lean only a little, one hand on the table; stop if the back hurts.",42,product-team (not clinically reviewed),2026-12-18
+spondylosis,bottle_press,modify,Keep the neck relaxed and look straight ahead; stop if the neck hurts.,43,product-team (not clinically reviewed),2026-12-18
+spondylosis,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+spondylosis,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+spondylosis,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+spondylosis,standing_hip_extension,modify,Small movement: keep the back straight and don't arch it; stop if the back hurts.,47,product-team (not clinically reviewed),2026-12-18
+spondylosis,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+spondylosis,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+spondylosis,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+spondylosis,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+spondylosis,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+spondylosis,chair_yoga,modify,Twist and bend only a little; stop if it hurts.,53,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,standing_hip_extension,modify,Moves the hip joint directly. Small range; stop before hip pain.,47,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,standing_knee_curl,modify,Stands on one leg for a moment: hold the support and stop if the hip hurts.,48,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,step_up,modify,Use a low step and hold a rail; lead with the less painful leg; stop before hip pain.,50,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+arthritis_hip,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+bursitis,bottle_curl,modify,"If the bursitis is in the shoulder or elbow, skip it; otherwise go gently.",40,product-team (not clinically reviewed),2026-12-18
+bursitis,side_arm_raise,modify,"If the bursitis is in the shoulder or elbow, skip it; otherwise go gently.",41,product-team (not clinically reviewed),2026-12-18
+bursitis,bottle_row,modify,"If the bursitis is in the shoulder or elbow, skip it; otherwise go gently.",42,product-team (not clinically reviewed),2026-12-18
+bursitis,bottle_press,modify,"If the bursitis is in the shoulder or elbow, skip it; otherwise go gently.",43,product-team (not clinically reviewed),2026-12-18
+bursitis,table_pushup,modify,"If the bursitis is in the shoulder or elbow, use a small range; stop if it hurts.",44,product-team (not clinically reviewed),2026-12-18
+bursitis,bottle_chest_press,modify,"If the bursitis is in the shoulder or elbow, skip it; otherwise go gently.",45,product-team (not clinically reviewed),2026-12-18
+bursitis,triceps_extension,modify,"If the bursitis is in the shoulder or elbow, skip it; otherwise go gently.",46,product-team (not clinically reviewed),2026-12-18
+bursitis,standing_hip_extension,modify,"If the bursitis is in the hip or knee, keep the movement small and stop if it hurts.",47,product-team (not clinically reviewed),2026-12-18
+bursitis,standing_knee_curl,modify,"If the bursitis is in the hip or knee, keep the movement small and stop if it hurts.",48,product-team (not clinically reviewed),2026-12-18
+bursitis,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+bursitis,step_up,modify,"If the bursitis is in the hip or knee, keep the movement small and stop if it hurts.",50,product-team (not clinically reviewed),2026-12-18
+bursitis,seated_punches,modify,"If the bursitis is in the shoulder or elbow, skip it; otherwise go gently.",51,product-team (not clinically reviewed),2026-12-18
+bursitis,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+bursitis,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,bottle_curl,modify,Hang the bottles in a cloth bag over the forearm instead of gripping them and keep the wrist straight; stop if the hand tingles.,19,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,side_arm_raise,modify,Hang the bottles in a cloth bag over the forearm instead of gripping them and keep the wrist straight; stop if the hand tingles.,41,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,bottle_row,modify,Hang the bottles in a cloth bag over the forearm instead of gripping them and keep the wrist straight; stop if the hand tingles.,42,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,bottle_press,modify,Hang the bottles in a cloth bag over the forearm instead of gripping them and keep the wrist straight; stop if the hand tingles.,43,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,table_pushup,modify,"Bends the wrists under load. Keep the push small, or push on fists; stop if tingling or numbness starts.",44,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,bottle_chest_press,modify,Hang the bottles in a cloth bag over the forearm instead of gripping them and keep the wrist straight; stop if the hand tingles.,45,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,triceps_extension,modify,Hang the bottles in a cloth bag over the forearm instead of gripping them and keep the wrist straight; stop if the hand tingles.,46,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+carpal_tunnel,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+sprain_strain,bottle_curl,modify,"The injury site isn't recorded: skip it if the injury is in the arm, wrist or shoulder.",40,product-team (not clinically reviewed),2026-12-18
+sprain_strain,side_arm_raise,modify,"The injury site isn't recorded: skip it if the injury is in the arm, wrist or shoulder.",41,product-team (not clinically reviewed),2026-12-18
+sprain_strain,bottle_row,modify,"The injury site isn't recorded: skip it if the injury is in the arm, wrist or shoulder.",42,product-team (not clinically reviewed),2026-12-18
+sprain_strain,bottle_press,modify,"The injury site isn't recorded: skip it if the injury is in the arm, wrist or shoulder.",43,product-team (not clinically reviewed),2026-12-18
+sprain_strain,table_pushup,modify,"Injury site is not captured, so no movement can be assumed clear of it. Avoid anything that loads the injured area.",44,product-team (not clinically reviewed),2026-12-18
+sprain_strain,bottle_chest_press,modify,"The injury site isn't recorded: skip it if the injury is in the arm, wrist or shoulder.",45,product-team (not clinically reviewed),2026-12-18
+sprain_strain,triceps_extension,modify,"The injury site isn't recorded: skip it if the injury is in the arm, wrist or shoulder.",46,product-team (not clinically reviewed),2026-12-18
+sprain_strain,standing_hip_extension,modify,"The injury site isn't recorded: skip it if the injury is in the leg, knee or ankle.",47,product-team (not clinically reviewed),2026-12-18
+sprain_strain,standing_knee_curl,modify,"The injury site isn't recorded: skip it if the injury is in the leg, knee or ankle.",48,product-team (not clinically reviewed),2026-12-18
+sprain_strain,toe_lift,modify,"The injury site isn't recorded: skip it if the injury is in the leg, knee or ankle.",49,product-team (not clinically reviewed),2026-12-18
+sprain_strain,step_up,modify,"The injury site isn't recorded: skip it if the injury is in the leg, knee or ankle.",50,product-team (not clinically reviewed),2026-12-18
+sprain_strain,seated_punches,modify,"The injury site isn't recorded: skip it if the injury is in the arm, wrist or shoulder.",51,product-team (not clinically reviewed),2026-12-18
+sprain_strain,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+sprain_strain,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+gout,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+gout,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+gout,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+gout,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+gout,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+gout,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+gout,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+gout,standing_hip_extension,modify,Loads the feet and ankles: reduce or pause during an acute flare. Fine between episodes.,47,product-team (not clinically reviewed),2026-12-18
+gout,standing_knee_curl,modify,Loads the feet and ankles: reduce or pause during an acute flare. Fine between episodes.,48,product-team (not clinically reviewed),2026-12-18
+gout,toe_lift,modify,Loads the feet and ankles: reduce or pause during an acute flare. Fine between episodes.,49,product-team (not clinically reviewed),2026-12-18
+gout,step_up,modify,Loads the feet and ankles: reduce or pause during an acute flare. Fine between episodes.,50,product-team (not clinically reviewed),2026-12-18
+gout,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+gout,soleus_raise,modify,Loads the feet and ankles: reduce or pause during an acute flare. Fine between episodes.,52,product-team (not clinically reviewed),2026-12-18
+gout,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+none,bottle_curl,safe,"No condition selected — standard program, no exclusions.",40,product-team (not clinically reviewed),2026-12-18
+none,side_arm_raise,safe,"No condition selected — standard program, no exclusions.",41,product-team (not clinically reviewed),2026-12-18
+none,bottle_row,safe,"No condition selected — standard program, no exclusions.",42,product-team (not clinically reviewed),2026-12-18
+none,bottle_press,safe,"No condition selected — standard program, no exclusions.",43,product-team (not clinically reviewed),2026-12-18
+none,table_pushup,safe,"No condition selected — standard program, no exclusions.",44,product-team (not clinically reviewed),2026-12-18
+none,bottle_chest_press,safe,"No condition selected — standard program, no exclusions.",45,product-team (not clinically reviewed),2026-12-18
+none,triceps_extension,safe,"No condition selected — standard program, no exclusions.",46,product-team (not clinically reviewed),2026-12-18
+none,standing_hip_extension,safe,"No condition selected — standard program, no exclusions.",47,product-team (not clinically reviewed),2026-12-18
+none,standing_knee_curl,safe,"No condition selected — standard program, no exclusions.",48,product-team (not clinically reviewed),2026-12-18
+none,toe_lift,safe,"No condition selected — standard program, no exclusions.",49,product-team (not clinically reviewed),2026-12-18
+none,step_up,safe,"No condition selected — standard program, no exclusions.",50,product-team (not clinically reviewed),2026-12-18
+none,seated_punches,safe,"No condition selected — standard program, no exclusions.",51,product-team (not clinically reviewed),2026-12-18
+none,soleus_raise,safe,"No condition selected — standard program, no exclusions.",52,product-team (not clinically reviewed),2026-12-18
+none,chair_yoga,safe,"No condition selected — standard program, no exclusions.",53,product-team (not clinically reviewed),2026-12-18
+prediabetes,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+prediabetes,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+prediabetes,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+prediabetes,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+prediabetes,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+prediabetes,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+prediabetes,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+prediabetes,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+prediabetes,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+prediabetes,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+prediabetes,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+prediabetes,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+prediabetes,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+prediabetes,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+high_cholesterol,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+pcos,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+pcos,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+pcos,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+pcos,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+pcos,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+pcos,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+pcos,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+pcos,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+pcos,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+pcos,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+pcos,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+pcos,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+pcos,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+pcos,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+depression,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+depression,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+depression,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+depression,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+depression,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+depression,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+depression,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+depression,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+depression,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+depression,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+depression,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+depression,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+depression,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+depression,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+anxiety,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+anxiety,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+anxiety,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+anxiety,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+anxiety,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+anxiety,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+anxiety,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+anxiety,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+anxiety,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+anxiety,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+anxiety,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+anxiety,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+anxiety,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+anxiety,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+obesity,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+obesity,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+obesity,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+obesity,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+obesity,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+obesity,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+obesity,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+obesity,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+obesity,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+obesity,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+obesity,step_up,modify,Use a low step and hold a rail or wall.,50,product-team (not clinically reviewed),2026-12-18
+obesity,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+obesity,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+obesity,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,standing_knee_curl,modify,Bend the knee only as far as is comfortable; stop if knee pain increases.,48,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,step_up,modify,Use a low step and hold a rail; lead with the less painful leg; stop if knee pain increases.,50,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+arthritis_knee,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+diabetes_controlled,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+bp_controlled,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+bp_controlled,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+bp_controlled,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+bp_controlled,bottle_press,modify,Breathe out as you push up and never hold your breath: arm work overhead raises BP more than leg work.,43,product-team (not clinically reviewed),2026-12-18
+bp_controlled,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+bp_controlled,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+bp_controlled,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+bp_controlled,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+bp_controlled,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+bp_controlled,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+bp_controlled,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+bp_controlled,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+bp_controlled,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+bp_controlled,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+asthma_controlled,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+hand_pain,bottle_curl,modify,"Hang the bottles in a cloth bag over the forearm instead of gripping them, wrist straight; skip it if the hand hurts.",19,product-team (not clinically reviewed),2026-12-18
+hand_pain,side_arm_raise,modify,"Hang the bottles in a cloth bag over the forearm instead of gripping them, wrist straight; skip it if the hand hurts.",41,product-team (not clinically reviewed),2026-12-18
+hand_pain,bottle_row,modify,"Hang the bottles in a cloth bag over the forearm instead of gripping them, wrist straight; skip it if the hand hurts.",42,product-team (not clinically reviewed),2026-12-18
+hand_pain,bottle_press,modify,"Hang the bottles in a cloth bag over the forearm instead of gripping them, wrist straight; skip it if the hand hurts.",43,product-team (not clinically reviewed),2026-12-18
+hand_pain,table_pushup,modify,Puts weight through the hands. Push on fists or skip it if the hands hurt.,44,product-team (not clinically reviewed),2026-12-18
+hand_pain,bottle_chest_press,modify,"Hang the bottles in a cloth bag over the forearm instead of gripping them, wrist straight; skip it if the hand hurts.",45,product-team (not clinically reviewed),2026-12-18
+hand_pain,triceps_extension,modify,"Hang the bottles in a cloth bag over the forearm instead of gripping them, wrist straight; skip it if the hand hurts.",46,product-team (not clinically reviewed),2026-12-18
+hand_pain,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+hand_pain,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+hand_pain,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+hand_pain,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+hand_pain,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+hand_pain,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+hand_pain,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+skin_fungal,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+skin_fungal,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+skin_fungal,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+skin_fungal,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+skin_fungal,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+skin_fungal,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+skin_fungal,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+skin_fungal,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+skin_fungal,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+skin_fungal,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+skin_fungal,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+skin_fungal,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+skin_fungal,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+skin_fungal,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+skin_dermatitis,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+hypothyroid,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+hypothyroid,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+hypothyroid,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+hypothyroid,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+hypothyroid,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+hypothyroid,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+hypothyroid,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+hypothyroid,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+hypothyroid,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+hypothyroid,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+hypothyroid,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+hypothyroid,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+hypothyroid,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+hypothyroid,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,standing_hip_extension,modify,Small range; stop before hip or knee pain.,47,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,standing_knee_curl,modify,Hold the support and bend only as far as is comfortable; stop if the knee or hip hurts.,48,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,step_up,modify,Use a low step and hold a rail; lead with the less painful leg; stop if the knee or hip hurts.,50,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+osteoarthritis,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+anaemia,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+anaemia,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+anaemia,bottle_row,modify,Stand up slowly at the end: anaemia can make you light-headed.,42,product-team (not clinically reviewed),2026-12-18
+anaemia,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+anaemia,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+anaemia,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+anaemia,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+anaemia,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+anaemia,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+anaemia,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+anaemia,step_up,modify,Hold a rail or wall: anaemia can make you light-headed.,50,product-team (not clinically reviewed),2026-12-18
+anaemia,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+anaemia,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+anaemia,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",38,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,side_arm_raise,modify,"Lift only below shoulder height, small range, light bottle; stop if the shoulder hurts.",41,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,bottle_row,modify,Light bottle and a small pull; stop if the shoulder hurts.,42,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,bottle_press,avoid,Lifting weight overhead loads the painful shoulder: leave it out while the shoulder hurts.,43,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,table_pushup,modify,Puts weight through the shoulders: only with a small range and if it doesn't hurt; leave it out if it does.,44,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,bottle_chest_press,modify,Light bottles and a small push; stop if the shoulder hurts.,45,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,triceps_extension,avoid,Holds the arms overhead with a weight: leave it out while the shoulder hurts.,46,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,toe_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",49,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,step_up,safe,"Gentle, low-load movement with no specific concern for this condition.",50,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,seated_punches,modify,Punch only as far and as fast as is comfortable; rest the painful arm if it hurts.,51,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,soleus_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",52,product-team (not clinically reviewed),2026-12-18
+shoulder_pain,chair_yoga,modify,Raise the painful arm only as far as is comfortable.,53,product-team (not clinically reviewed),2026-12-18
+heel_pain,bottle_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",40,product-team (not clinically reviewed),2026-12-18
+heel_pain,side_arm_raise,safe,"Gentle, low-load movement with no specific concern for this condition.",41,product-team (not clinically reviewed),2026-12-18
+heel_pain,bottle_row,safe,"Gentle, low-load movement with no specific concern for this condition.",42,product-team (not clinically reviewed),2026-12-18
+heel_pain,bottle_press,safe,"Gentle, low-load movement with no specific concern for this condition.",43,product-team (not clinically reviewed),2026-12-18
+heel_pain,table_pushup,safe,"Gentle, low-load movement with no specific concern for this condition.",44,product-team (not clinically reviewed),2026-12-18
+heel_pain,bottle_chest_press,safe,"Gentle, low-load movement with no specific concern for this condition.",45,product-team (not clinically reviewed),2026-12-18
+heel_pain,triceps_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",46,product-team (not clinically reviewed),2026-12-18
+heel_pain,standing_hip_extension,safe,"Gentle, low-load movement with no specific concern for this condition.",47,product-team (not clinically reviewed),2026-12-18
+heel_pain,standing_knee_curl,safe,"Gentle, low-load movement with no specific concern for this condition.",48,product-team (not clinically reviewed),2026-12-18
+heel_pain,toe_lift,modify,Rocks the weight onto the heels: stop if the heel hurts.,49,product-team (not clinically reviewed),2026-12-18
+heel_pain,step_up,modify,Put the whole foot on the step; stop if the heel hurts.,50,product-team (not clinically reviewed),2026-12-18
+heel_pain,seated_punches,safe,"Gentle, low-load movement with no specific concern for this condition.",51,product-team (not clinically reviewed),2026-12-18
+heel_pain,soleus_raise,modify,Lift the heels gently; stop if the heel hurts.,52,product-team (not clinically reviewed),2026-12-18
+heel_pain,chair_yoga,safe,"Gentle, low-load movement with no specific concern for this condition.",53,product-team (not clinically reviewed),2026-12-18

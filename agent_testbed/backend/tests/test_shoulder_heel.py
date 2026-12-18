@@ -55,12 +55,12 @@ def test_ankle_pain_still_goes_to_the_doctor(ref):
 
 def test_both_conditions_are_supported_with_a_full_grid(db):
     every = set(db.scalars(select(Exercise.activity_type)))
-    assert len(every) == 39
+    assert len(every) == 53
     for code in ("shoulder_pain", "heel_pain"):
         assert db.get(Condition, code).bucket == "supported"
         rules = list(db.scalars(select(SafetyRule).where(SafetyRule.condition_code == code)))
         assert {r.activity_type for r in rules} == every
-        assert sorted(r.usefulness_rank for r in rules) == list(range(1, 40)), code
+        assert sorted(r.usefulness_rank for r in rules) == list(range(1, 54)), code
 
 
 def test_heel_pain_avoids_running_and_eases_walking(db):

@@ -48,7 +48,7 @@ def test_every_condition_ranks_each_exercise_once(db):
     for r in db.scalars(select(SafetyRule)):
         ranks.setdefault(r.condition_code, []).append(r.usefulness_rank)
     for code in RERANKED - {"bp_controlled"}:
-        assert sorted(ranks[code]) == list(range(1, 40)), code  # 39 exercises since 2026-12-17
+        assert sorted(ranks[code]) == list(range(1, 54)), code  # 53 exercises since 2026-12-18
 
 
 def test_reranked_conditions_put_the_research_backed_exercises_first(db):

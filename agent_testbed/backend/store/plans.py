@@ -470,14 +470,24 @@ def main_slot_used(allowed: list[dict], shape: dict | None) -> bool:
     return any(name == MAIN_SLOT for name, _ in plan_slots(allowed, shape))
 
 
-def body_places(allowed: list[dict]) -> dict[str, str]:
+def body_places(allowed: list[dict], shape: dict | None = None) -> dict[str, str]:
     """{body part: the place of the plan its slot takes} (BODY_SLOTS): the first
     of its places still free, for each body part whose exercises the patient is
-    offered. "balance" also means the main condition's place (fix 20)."""
+    offered. When the balance place is the main condition's (fix 20), only a body
+    part whose own condition is main takes it; any other part with no other place
+    left gets none (the doctor can add it). 2026-12-18 (bd8b445c): the same for
+    the upper-body place when the patient has main conditions and an upper-body
+    strength exercise is allowed (Arm Curl and others since 2026-12-18): it stays
+    strength work, which helps diabetes and BP; a hand exercise doesn't."""
+    main_place = bool(shape) and not shape.get("balance", True)
+    main = set((shape or {}).get("main") or [])
+    upper_ok = any(e["exercise_type"] == "strength" and e.get("body_part") == "upper" for e in allowed)
     out: dict[str, str] = {}
     for part, places in BODY_SLOTS:
         if any(e.get("body_part") == part and e["exercise_type"] != "isometric" for e in allowed):
-            place = next((p for p in places if p not in out.values()), None)
+            own_main = bool(BODY_PART_CODES[part] & main)
+            kept = lambda p: (p == "balance" and main_place) or (p == "upper-body strength" and main and upper_ok)
+            place = next((p for p in places if p not in out.values() and not (kept(p) and not own_main)), None)
             if place:
                 out[part] = place
     return out
@@ -495,11 +505,19 @@ def plan_slots(allowed: list[dict], shape: dict | None = None) -> list[tuple[str
     main condition's; with no option there, it is balance again. None: as before."""
     pool = [e for e in allowed if e["activity_type"] not in CORE_AEROBIC and e["exercise_type"] != "isometric"]
     by_rank = lambda options: sorted(options, key=lambda e: e["rank"])
-    replace = {place: (part, lambda e, part=part: e["body_part"] == part)
-               for part, place in body_places(allowed).items()}
+    places = body_places(allowed, shape)
+    replace = {place: (part, lambda e, part=part: e["body_part"] == part) for part, place in places.items()}
+    # 2026-12-18: hand or shoulder pain that got no place of its own (the main
+    # conditions keep the upper-body place): there, fewest cautions for that
+    # pain first, e.g. Arm Curl before Wall Push-up (which loads hands and shoulders).
+    offered_parts = {p for p, _ in BODY_SLOTS if any(e.get("body_part") == p for e in allowed)}
+    displaced = set().union(*(BODY_PART_CODES[p] for p in offered_parts - set(places)))
+    cautions = lambda e: len(displaced & set(e.get("modify_codes") or []))
     slots, used = [], set()
     for name, fits in (replace.get("balance" if n == MAIN_SLOT else n, (n, f)) for n, f in _slot_list(shape)):
         options = by_rank(e for e in pool if fits(e))
+        if name == "upper-body strength" and displaced:
+            options = sorted(options, key=lambda e: (cautions(e), e["rank"]))
         if name == MAIN_SLOT:
             options = [e for e in options if e["activity_type"] not in used]
             breathing = by_rank(e for e in pool if e["exercise_type"] == "breathing")

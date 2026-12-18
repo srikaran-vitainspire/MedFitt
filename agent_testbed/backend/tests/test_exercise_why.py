@@ -146,4 +146,7 @@ def test_every_obesity_research_line_loads():
     _, _, rules = _from_csv()
     lines = {a for (c, a), r in rules.items() if c == "obesity" and r["benefit"]}
     assert lines == {"walk", "march_in_place", "seated_march", "running", "sit_to_stand", "calf_raise",
-                     "seated_knee_extension", "standing_hip_abduction", "mini_squat", "glute_bridge", "wall_pushup"}
+                     "seated_knee_extension", "standing_hip_abduction", "mini_squat", "glute_bridge", "wall_pushup",
+                     # 2026-12-18: the 11 new strength exercises
+                     "bottle_curl", "side_arm_raise", "bottle_row", "bottle_press", "table_pushup", "bottle_chest_press",
+                     "triceps_extension", "standing_hip_extension", "standing_knee_curl", "toe_lift", "step_up"}
