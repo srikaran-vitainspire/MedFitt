@@ -118,7 +118,8 @@ def test_the_ai_sees_each_research_line_with_its_condition_code(db):
 def test_882c28d0_the_made_up_knee_parts_are_dropped(db):
     """Fix 21 (2026-12-03): 882c28d0 (knee, tinea, no main condition) got "Knee: arm strength without
     knee load", "Knee: steadier balance around the knee", "Knee: calm breathing between knee
-    exercises": no knee research line for those exercises."""
+    exercises": no knee research line for those exercises. Since 2026-12-21 balance has one, so
+    only the arm and breathing parts are dropped."""
     parts = {"walk": [("arthritis_knee", "walking is core knee arthritis care")],
              "wall_pushup": [("arthritis_knee", "arm strength without knee load")],
              "single_leg_stand": [("arthritis_knee", "steadier balance around the knee")],
@@ -135,8 +136,10 @@ def test_882c28d0_the_made_up_knee_parts_are_dropped(db):
     w = {e["activity_type"]: e["why"] for e in p.exercises}
     assert w["walk"] == "Knee: walking is core knee arthritis care"
     assert w["wall_pushup"] == "Upper-body strength: works the arm, shoulder and chest muscles."
-    # fix 22 C: 63, so the balance exercise gives the age reason
-    assert w["single_leg_stand"] == "Age 63: balance work is advised for older adults, to lower the risk of falls"
+    # fix 22 C: 63, so the balance exercise gives the age reason; 2026-12-21: balance has a knee
+    # arthritis line (ACR 2019, research/PLACE_GAPS_2026-12-21.md), so the AI's knee part is kept after it
+    assert w["single_leg_stand"] == ("Age 63: balance work is advised for older adults, to lower the risk of falls"
+                                     " \u00b7 Knee: steadier balance around the knee")
     assert w["slow_breathing"] == "Breathing: slow, controlled breathing to end the session."
 
 

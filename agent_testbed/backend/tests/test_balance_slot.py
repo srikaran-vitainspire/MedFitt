@@ -86,3 +86,17 @@ def test_the_rules_draft_has_the_same_shape(db):
     exercises, _ = plans.starter_exercises(db, BP, 57, 31.2, P1_READINGS, BP, shape=shape)
     kinds = [e["activity_type"] for e in exercises]
     assert "single_leg_stand" not in kinds and "standing_hip_abduction" in kinds
+
+
+def test_main_condition_lines_lead_each_slot(db):
+    """2026-12-21: with a main condition, the options with a research line for it
+    lead each slot. BP + slipped disc at 50, BMI 26: Dead Bug (the disc's best,
+    no BP line) used to lead the leg-strength slot; it now comes after those with one."""
+    codes = ["bp_controlled", "herniated_disk"]
+    allowed, _ = plans.candidates(db, codes, 50, 26.0, {}, card_codes=codes)
+    legs = dict(plans.plan_slots(allowed, plans.plan_shape(["bp_controlled"], 50, 26.0)))["leg strength"]
+    assert all("bp_controlled" in e["benefit_by_code"] for e in legs), [e["activity_type"] for e in legs]
+    assert legs[0]["activity_type"] != "dead_bug"
+    # no main condition: the usefulness rank alone, as before
+    legs = dict(plans.plan_slots(allowed, plans.plan_shape([], 50, 26.0)))["leg strength"]
+    assert legs[0]["activity_type"] == "dead_bug"

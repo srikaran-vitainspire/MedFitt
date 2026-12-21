@@ -5,7 +5,9 @@ The only place the agent calls the AI: the doctor chat (agent/nodes.py), the
 assessment (agent/assess.py) and the plan draft (agent/draft.py).
 
 backend/.env:
-- LLM_MODEL               "provider:model", e.g. anthropic:claude-haiku-5-5 or openai:gpt-4o-mini (required)
+- LLM_MODEL               "provider:model", e.g. anthropic:claude-haiku-5-5 or openai:gpt-4o-mini (required);
+                          openrouter:anthropic/claude-haiku-5.5 goes through OpenRouter (OPENROUTER_API_KEY),
+                          OpenAI-style, with langchain-openai (2026-12-21: the Anthropic key was rejected)
 - the provider's key      ANTHROPIC_API_KEY, OPENAI_API_KEY, ... (the provider's package must be installed:
                           langchain-anthropic, langchain-openai, ...)
 - LLM_EFFORT              optional, Anthropic only: low | medium | high | xhigh | max
@@ -34,7 +36,8 @@ MAX_TOKENS = 16000  # room for the model's thinking as well as the answer
 
 # The key each provider needs, for a clear message when it's missing.
 _KEYS = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "google_genai": "GOOGLE_API_KEY",
-         "mistralai": "MISTRAL_API_KEY", "groq": "GROQ_API_KEY"}
+         "mistralai": "MISTRAL_API_KEY", "groq": "GROQ_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -48,6 +51,10 @@ def _model():
         raise RuntimeError(f"{key} is not set in backend/.env (needed for LLM_MODEL={MODEL})")
     # No temperature: current Claude models reject it.
     options = {"max_tokens": MAX_TOKENS, "timeout": 120, "max_retries": 2}
+    if PROVIDER == "openrouter":  # OpenAI-compatible API; langchain-openrouter isn't installed
+        from langchain_openai import ChatOpenAI
+        return ChatOpenAI(model=MODEL.split(":", 1)[1].strip(), base_url=OPENROUTER_URL,
+                          api_key=os.getenv("OPENROUTER_API_KEY"), **options)
     if PROVIDER == "anthropic":
         if EFFORT:
             options["effort"] = EFFORT

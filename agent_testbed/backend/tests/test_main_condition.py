@@ -205,12 +205,13 @@ def test_main_text():
     assert main_text({"codes": [], "by": "none", "note": None}, names).startswith("No main condition:")
 
 
-def test_at_60_plus_balance_stays_with_the_age_reason(db):
-    """Fix 20: 63 with BP as main: the balance place stays; fix 22 C: its why gives the age reason
-    instead of "BP: safe for it, but not aimed at it"; the made-up BP part dropped."""
+def test_at_60_plus_balance_stays_with_a_bp_reason(db):
+    """Fix 20: 63 with BP as main: the balance place stays. 2026-12-21: balance has a BP research
+    line (WHO 2020, older people with high BP), so its why is a BP reason, not the age reason
+    (fix 22 C) and never "BP: safe for it, but not aimed at it"."""
     p = build_draft(db, "p1", assessment([BP_HISTORY, OBESITY, TINEA]), {**P1, "age": 63}, ask_ai=ai({}))
     assert p.source == "ai", p.reason
     whys = {e["activity_type"]: e["why"] for e in p.exercises}
-    assert whys["single_leg_stand"] == "Age 63: balance work is advised for older adults, to lower the risk of falls"
-    assert "gentle balance work" not in " ".join(whys.values())
+    assert whys["single_leg_stand"].startswith("BP"), whys["single_leg_stand"]
+    assert "not aimed at it" not in whys["single_leg_stand"]
     assert "No balance exercise" not in p.reason

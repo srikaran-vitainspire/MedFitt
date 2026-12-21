@@ -1751,7 +1751,7 @@ bp_controlled,side_steps,safe,"Gentle, low-load movement with no specific concer
 bp_controlled,brisk_walk,safe,"Gentle, low-load movement with no specific concern for this condition.",57,product-team (not clinically reviewed),2026-12-18
 bp_controlled,sit_to_stand_bottle,safe,"Gentle, low-load movement with no specific concern for this condition.",58,product-team (not clinically reviewed),2026-12-18
 bp_controlled,knee_extension_bag,safe,"Gentle, low-load movement with no specific concern for this condition.",59,product-team (not clinically reviewed),2026-12-18
-bp_controlled,carry_bags,safe,"Gentle, low-load movement with no specific concern for this condition.",60,product-team (not clinically reviewed),2026-12-18
+bp_controlled,carry_bags,modify,Breathe normally while you carry and never hold your breath: gripping the bags tightly raises BP. Light bags only.,60,product-team (not clinically reviewed),2026-12-18
 bp_controlled,seated_knee_lift,safe,"Gentle, low-load movement with no specific concern for this condition.",61,product-team (not clinically reviewed),2026-12-18
 bp_controlled,seated_twist,safe,"Gentle, low-load movement with no specific concern for this condition.",62,product-team (not clinically reviewed),2026-12-18
 bp_controlled,tai_chi_arms,safe,"Gentle, low-load movement with no specific concern for this condition.",63,product-team (not clinically reviewed),2026-12-18

@@ -504,7 +504,14 @@ def plan_slots(allowed: list[dict], shape: dict | None = None) -> list[tuple[str
     `shape` (plan_shape(), fix 20): without balance, the balance slot is the
     main condition's; with no option there, it is balance again. None: as before."""
     pool = [e for e in allowed if e["activity_type"] not in CORE_AEROBIC and e["exercise_type"] != "isometric"]
-    by_rank = lambda options: sorted(options, key=lambda e: e["rank"])
+    # 2026-12-21: with main conditions, in every slot the options with a research
+    # line for a main condition come first, then the usefulness rank. Before,
+    # another condition's best could lead with no line for the main one (BP +
+    # slipped disc: Dead Bug first, "BP: safe for it, but not aimed at it");
+    # the others stay offered, after them.
+    main = set((shape or {}).get("main") or [])
+    no_line = lambda e: bool(main) and not main & set(e.get("benefit_by_code") or {})
+    by_rank = lambda options: sorted(options, key=lambda e: (no_line(e), e["rank"]))
     places = body_places(allowed, shape)
     replace = {place: (part, lambda e, part=part: e["body_part"] == part) for part, place in places.items()}
     # 2026-12-18: hand or shoulder pain that got no place of its own (the main
@@ -517,7 +524,7 @@ def plan_slots(allowed: list[dict], shape: dict | None = None) -> list[tuple[str
     for name, fits in (replace.get("balance" if n == MAIN_SLOT else n, (n, f)) for n, f in _slot_list(shape)):
         options = by_rank(e for e in pool if fits(e))
         if name == "upper-body strength" and displaced:
-            options = sorted(options, key=lambda e: (cautions(e), e["rank"]))
+            options = sorted(options, key=lambda e: (cautions(e), no_line(e), e["rank"]))
         if name == MAIN_SLOT:
             options = [e for e in options if e["activity_type"] not in used]
             breathing = by_rank(e for e in pool if e["exercise_type"] == "breathing")
