@@ -10,6 +10,7 @@ from agent.conditions import load_reference, rule_findings
 from agent.draft import eligibility_note, patient_profile
 from agent.routing import finalize
 from app import clinic_api, patient_api
+from app.clinic import OutsideAges
 from store import plans
 from store.models import ConditionAlias, WarningComplaint
 from store.seed import _aliases, _from_csv, _rows
@@ -421,7 +422,8 @@ def test_review_queue_uses_demographics_once_per_patient(fake_api):
 
 def test_opened_patients_are_remembered_without_extra_calls(fake_api):
     clinic_api.patient_context("p1")
-    clinic_api.patient_context("kid")
+    with pytest.raises(OutsideAges):  # the child is still remembered (left out of the list below)
+        clinic_api.patient_context("kid")
     assert per_patient_calls(fake_api, "summary") == ["/patients/p1/summary", "/patients/kid/summary"]
     rows = clinic_api.patients("d1", "", 100, 2)
     assert [(p["id"], p["age"], p["sex"]) for p in rows] == [("p1", 61, "FEMALE")]
@@ -450,7 +452,8 @@ def test_lists_leave_out_too_few_visits_and_name_doctors(fake_api):
 def test_patient_context_through_the_api(fake_api):
     ctx = clinic_api.patient_context("p1")
     assert ctx["visits"][0]["doctor"] == "Asha Rao"
-    assert clinic_api.patient_context("kid") is None  # adults only
+    with pytest.raises(OutsideAges):  # 18 to 84 only (2026-12-22): it exists, so not "not found"
+        clinic_api.patient_context("kid")
     assert clinic_api.patient_context("unknown") is None
 
 
@@ -500,7 +503,8 @@ def test_visit_history_has_every_visit_and_costs_no_extra_call(monkeypatch):
     assert [v["patient_instructions"] for v in history[:2]] == ["note 12", "note 11"]
     assert history[-1]["date"] == "2026-01-01"
     assert calls.count("/patients/p7/summary") == 1 and calls.count("/patients/p7/timeline") == 1
-    assert clinic_api.visit_history("kid") is None and clinic_api.visit_history("nobody") is None
+    # 2026-12-22: the record (and its visits) can be read at any age; only an unknown patient is None
+    assert clinic_api.visit_history("kid") == [] and clinic_api.visit_history("nobody") is None
     clinic_api._cache.clear()
 
 

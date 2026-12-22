@@ -423,6 +423,9 @@ function ContextPanel({ patientId }) {
   const labs = ctx.labs || [];
   return (
     // UI redesign (step 7): the record's sections in a grid of cards.
+    <>
+    {/* 2026-12-22: an age the agent doesn't cover: the record is shown, no plan or chat. */}
+    {ctx.outside_ages && <p className="warning pad">⚠ {ctx.outside_ages}</p>}
     <div className="record-grid">
       <div className="card record-summary">
         <h3>What the agent sees</h3>
@@ -605,6 +608,7 @@ function ContextPanel({ patientId }) {
         <pre>{JSON.stringify(ctx, null, 2)}</pre>
       </details>
     </div>
+    </>
   );
 }
 

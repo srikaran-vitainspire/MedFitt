@@ -73,3 +73,11 @@ def test_ages_covered():
     assert (MIN_AGE, MAX_AGE) == (18, 84)
     assert in_age_range(18) and in_age_range(84) and in_age_range(None)  # no age recorded: allowed
     assert not in_age_range(17) and not in_age_range(85)
+
+
+def test_outside_ages_is_not_not_found():
+    from app.clinic import NOT_FOUND, OutsideAges
+    assert NOT_FOUND == "Patient not found"
+    message = str(OutsideAges(90))
+    assert message.startswith("This patient is 90: outside the ages the agent covers (18 to 84).")
+    assert isinstance(OutsideAges(90), ValueError)  # the callers that catch "unknown patient" still stop

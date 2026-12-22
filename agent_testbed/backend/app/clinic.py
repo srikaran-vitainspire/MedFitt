@@ -28,7 +28,17 @@ RECENT_VISITS = 10       # visits the context looks back over
 FLAG_VISITS = 5          # visits whose vital flags count as "recent"
 MIN_AGE = 18             # the agent is for adults
 MAX_AGE = 84             # 2026-12-22 (user): 85 and over are left out, like children
-NOT_FOUND = f"Patient not found, or outside the ages the agent covers ({MIN_AGE} to {MAX_AGE})"
+NOT_FOUND = "Patient not found"
+
+
+class OutsideAges(ValueError):
+    """The patient exists, but the agent doesn't cover their age (2026-12-22): the
+    record can be read (patient_context(any_age=True)); no plan and no chat."""
+
+    def __init__(self, age):
+        super().__init__(f"This patient is {age}: outside the ages the agent covers ({MIN_AGE} to {MAX_AGE}). "
+                         "Their record can be read, but the agent makes no plan and doesn't chat about them.")
+        self.age = age
 
 
 def in_age_range(age) -> bool:
@@ -168,12 +178,11 @@ def _visit_entries(visits: list[dict], prescriptions: list[dict], medicines_by_r
 def visit_history(patient_id: str) -> list[dict] | None:
     """Every completed visit (up to HISTORY_VISITS), newest first, in
     patient_context()'s "visits" shape: for the doctor's visit-history
-    picker. Screen only, never sent to the AI. None for an unknown patient
-    or an age the agent doesn't cover."""
+    picker. Screen only, never sent to the AI. None for an unknown patient;
+    any age (the record can be read, 2026-12-22)."""
     queries = _context_queries(HISTORY_VISITS)
     args = {"id": patient_id}
-    p = fetch_one(queries["patient"][1], args)
-    if p is None or not in_age_range(p["age_years"]):
+    if fetch_one(queries["patient"][1], args) is None:
         return None
     visits, prescriptions, medicines = (fetch_all(queries[name][1], args)
                                         for name in ("visits", "prescriptions", "medicines"))
@@ -243,8 +252,10 @@ def _context_queries(visits: int = RECENT_VISITS) -> dict[str, tuple[str, str]]:
     }
 
 
-def patient_context(patient_id: str) -> dict | None:
-    """What the agent knows about one patient, grouped as in FEATURES.txt."""
+def patient_context(patient_id: str, any_age: bool = False) -> dict | None:
+    """What the agent knows about one patient, grouped as in FEATURES.txt.
+    None for an unknown patient. An age the agent doesn't cover raises
+    OutsideAges, unless `any_age` (the record on screen, 2026-12-22)."""
     queries = _context_queries()
     args = {"id": patient_id}
     with ThreadPoolExecutor(max_workers=len(queries)) as run:
@@ -252,8 +263,10 @@ def patient_context(patient_id: str) -> dict | None:
                    for name, (kind, sql) in queries.items()}
         r = {name: f.result() for name, f in futures.items()}
     p = r["patient"]
-    if p is None or not in_age_range(p["age_years"]):  # 2026-12-22: 18 to 84 only
+    if p is None:
         return None
+    if not any_age and not in_age_range(p["age_years"]):  # 2026-12-22: 18 to 84 only
+        raise OutsideAges(p["age_years"])
     visits, prescriptions = r["visits"], r["prescriptions"]
     latest_rx = prescriptions[0] if prescriptions else None
     totals, followups = r["totals"], r["followups"]

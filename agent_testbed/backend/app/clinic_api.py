@@ -21,7 +21,8 @@ import time
 from datetime import date
 
 from app import patient_api
-from app.clinic import _HISTORY_CONDITIONS, _HISTORY_OTHER, FLAG_VISITS, MIN_AGE, RECENT_VISITS, in_age_range
+from app.clinic import (_HISTORY_CONDITIONS, _HISTORY_OTHER, FLAG_VISITS, MIN_AGE, RECENT_VISITS, OutsideAges,
+                        in_age_range)
 
 _CACHE_SECONDS = 300  # API answers are reused for 5 minutes
 _cache: dict[tuple, tuple[float, object]] = {}
@@ -538,14 +539,16 @@ def patients(doctor_id: str | None, search: str, limit: int, min_visits: int,
     return out
 
 
-def patient_context(patient_id: str) -> dict | None:
-    """What the agent knows about one patient: /summary + /timeline."""
+def patient_context(patient_id: str, any_age: bool = False) -> dict | None:
+    """What the agent knows about one patient: /summary + /timeline. None for an
+    unknown patient; an age the agent doesn't cover raises OutsideAges, unless
+    `any_age` (the record on screen, 2026-12-22)."""
     summary = _cached(f"/patients/{patient_id}/summary")
     if summary is None:
         return None
     _remember(patient_id, summary.get("age_years"), summary.get("sex"))
-    if not in_age_range(summary.get("age_years")):
-        return None  # the agent covers 18 to 84 only (2026-12-22)
+    if not any_age and not in_age_range(summary.get("age_years")):
+        raise OutsideAges(summary.get("age_years"))  # the agent covers 18 to 84 only (2026-12-22)
     return build_context(summary, _timeline(patient_id), _doctor_names())
 
 
@@ -553,9 +556,10 @@ def visit_history(patient_id: str) -> list[dict] | None:
     """Every visit, newest first, in patient_context()'s "visits" shape: for
     the doctor's visit-history picker. Screen only, never sent to the AI.
     From the /summary and /timeline the opened record already fetched
-    (cached), so no extra call. None for an unknown patient or a child."""
+    (cached), so no extra call. None for an unknown patient; any age (the
+    record can be read, 2026-12-22)."""
     summary = _cached(f"/patients/{patient_id}/summary")
-    if summary is None or not in_age_range(summary.get("age_years")):
+    if summary is None:
         return None
     return _visits(summary, _timeline(patient_id), _doctor_names(), None)[2]
 

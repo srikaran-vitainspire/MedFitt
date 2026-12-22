@@ -25,7 +25,7 @@ from agent.main import AgentUnavailable, close_memory, open_memory, prune_memory
 from app import patient_api
 from app.config import settings
 from app.db import fetch_one, pool
-from app.clinic import NOT_FOUND
+from app.clinic import NOT_FOUND, OutsideAges, in_age_range
 from app.source import USING_API, clinic
 from store import assessments as assessment_store
 from store import cases as case_store
@@ -112,10 +112,13 @@ def visit_history(patient_id: str):
 
 @app.get("/patients/{patient_id}/context")
 def patient_context(patient_id: str):
-    context = clinic.patient_context(patient_id)
+    """The record on screen, at any age (2026-12-22). `outside_ages`: the
+    message when the agent doesn't cover the patient's age (no plan, no chat), else None."""
+    context = clinic.patient_context(patient_id, any_age=True)
     if context is None:
         raise HTTPException(404, NOT_FOUND)
-    return context
+    age = (context.get("patient") or {}).get("age")
+    return {**context, "outside_ages": None if in_age_range(age) else str(OutsideAges(age))}
 
 
 class ChatIn(BaseModel):
@@ -144,6 +147,8 @@ def chat(body: ChatIn):
         return run_turn(body.patient_id, body.message.strip(), body.thread_id or None)
     except AgentUnavailable as exc:
         raise HTTPException(503, str(exc))
+    except OutsideAges as exc:  # 2026-12-22: the record exists, the age isn't covered
+        raise HTTPException(422, str(exc))
     except ValueError as exc:  # unknown patient
         raise HTTPException(404, str(exc))
 
@@ -188,6 +193,8 @@ def assess(patient_id: str, body: AssessIn):
     the plan" item with no exercises. Returns {assessment, draft}."""
     try:
         return generate_plan(patient_id, PORTAL, body.reading_days)
+    except OutsideAges as exc:  # 2026-12-22: the record exists, the age isn't covered
+        raise HTTPException(422, str(exc))
     except ValueError as exc:  # unknown patient
         raise HTTPException(404, str(exc))
 
