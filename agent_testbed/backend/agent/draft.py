@@ -32,7 +32,7 @@ from agent.assess import run_assessment
 from agent.conditions import load_reference
 from agent.routing import AI_SEVERE, _record_span, height_question
 from agent.llm import ask_structured
-from agent.prompts import DRAFT
+from agent.prompts import DRAFT, MAIN_WHYS
 from app.source import clinic
 from store import cards as condition_cards
 from store import crossed as crossed_store
@@ -66,6 +66,11 @@ class AIAsk(BaseModel):
 class AIPoint(BaseModel):
     condition: str = Field(description="The condition's code, from PATIENT's conditions")
     text: str = Field(description="One short sentence for the doctor")
+
+
+class AIWhys(BaseModel):
+    """The main-condition plan's "why" lines (2026-12-22): one entry per exercise the rules chose."""
+    exercises: list[AIPick]
 
 
 class AIDraft(BaseModel):
@@ -110,6 +115,15 @@ def _ask_ai(assessment: dict, patient: dict, allowed: list[dict], facts: dict | 
                           left_out=left_out)
     about = patient_for_ai(assessment, patient)
     return ask_structured(prompt, "PATIENT\n" + json.dumps(about, ensure_ascii=False, default=str), AIDraft)
+
+
+def _ask_whys(assessment: dict, patient: dict, chosen: list[dict]) -> AIWhys:
+    """The main-condition plan (2026-12-22): the AI writes only the short why
+    parts for the exercises the rules chose; why_parts() checks them."""
+    lines = "\n".join(f"- {_option(e)}" for e in chosen)
+    about = patient_for_ai(assessment, patient)
+    return ask_structured(MAIN_WHYS.format(exercises=lines),
+                          "PATIENT\n" + json.dumps(about, ensure_ascii=False, default=str), AIWhys)
 
 
 def patient_for_ai(assessment: dict, patient: dict) -> dict:
@@ -325,7 +339,9 @@ def provisional_line(record: dict | None, today: date, days: int) -> str | None:
 
 def build_draft(db: Session, patient_id: str, assessment: dict, patient: dict,
                 ask_ai: Callable[[dict, dict, list[dict]], AIDraft] = _ask_ai,
-                today: date | None = None, crossed: dict[str, dict] | None = None) -> PlanProposal:
+                today: date | None = None, crossed: dict[str, dict] | None = None,
+                pipeline: str = "balanced", supersede: bool = True,
+                ask_whys: Callable[[dict, dict, list[dict]], AIWhys] = _ask_whys) -> PlanProposal | None:
     """Save and return the draft for one assessment. `patient` is
     {age, sex, bmi, record, ...}. `crossed`: conditions a doctor crossed out
     (store.crossed.state, fix 17 F): they don't count for choosing the
@@ -345,7 +361,8 @@ def build_draft(db: Session, patient_id: str, assessment: dict, patient: dict,
     names = {**plan_store.condition_names(db, codes), **decided}
     label = ", ".join(names.get(c, c) for c in codes)
     current = plan_store.latest_plan(db, patient_id)
-    plan_store.pending_superseded(db, patient_id)
+    if supersede:
+        plan_store.pending_superseded(db, patient_id)
     provisional = provisional_line(patient.get("record"), today or date.today(),
                                    load_reference(db).latest_visit_days())
     items = ask_items(db, codes, patient, assessment)
@@ -355,7 +372,7 @@ def build_draft(db: Session, patient_id: str, assessment: dict, patient: dict,
         proposal = PlanProposal(
             patient_id=patient_id, assessment_id=assessment["id"], kind="update" if current else "starter",
             source=source, instructions=instructions, exercises=exercises, reason=reason, conditions=codes,
-            reason_details=details, crossed_out=crossed_store.snapshot(crossed), main_condition=main,
+            reason_details=details, crossed_out=crossed_store.snapshot(crossed), main_condition=main, pipeline=pipeline,
             # The provisional line stays in the reason only (fix 17 A): it is not a question.
             ask_first=rules_asks(db, items, exercises) if asks is None else asks,
             changes=plan_store.exercise_changes(current.exercises, exercises) if current and exercises else [],
@@ -375,11 +392,13 @@ def build_draft(db: Session, patient_id: str, assessment: dict, patient: dict,
         return save("doctor", [], "", "\n".join(lines))
 
     if assessment["severity"] == "severe":
-        return doctor(assessment["severe_reasons"])
+        return doctor(assessment["severe_reasons"]) if pipeline == "balanced" else None
     readings = assessment.get("readings") or {}
     allowed, profile_rules, left_out = plan_store.candidates_detail(db, ex_codes, patient.get("age"), patient.get("bmi"),
                                                                     readings, card_codes=codes)
     if not allowed:
+        if pipeline != "balanced":
+            return None
         return doctor([f"No exercise is allowed for this patient: {label}", *profile_rules])
     known = _numbers(" ".join(str(patient.get(k) or "") for k in ("age", "bmi")))  # the AI may quote these
     concerns = [c for c in assessment.get("concerns") or [] if not c.lower().startswith("medicine:")]
@@ -393,8 +412,35 @@ def build_draft(db: Session, patient_id: str, assessment: dict, patient: dict,
                               [*warnings, *([provisional_short(provisional)] if provisional else []), *first],
                               patient.get("eligibility_note"), crossed,
                               [main_text(main, names) if any(c != "none" for c in ex_codes) else None,
-                               balance_line(allowed, shape, exercises, names),
-                               *body_slot_lines(allowed, shape, exercises)], main["codes"])
+                               # the places' lines: the balanced plan only (the main-condition plan has no places)
+                               *([balance_line(allowed, shape, exercises, names),
+                                  *body_slot_lines(allowed, shape, exercises)] if pipeline == "balanced" else [])],
+                              main["codes"])
+
+    if pipeline == "main":  # 2026-12-22: only exercises our research links to the main condition(s), by the rules
+        chosen = plan_store.main_only_plan(allowed, main["codes"])
+        if not chosen:
+            return None
+        # The AI words the why lines (as on the balanced plan); without it, our full research lines.
+        parts, first = {}, [MAIN_ONLY_LINE]
+        try:
+            answer = ask_whys(assessment, {**patient, "crossed": crossed, "main": main["codes"]}, chosen)
+            parts = {p.activity_type.strip(): p.parts for p in answer.exercises}
+        except Exception as exc:
+            log.error("Why lines AI call failed for patient %s: %s", patient_id, exc)
+            first.append(f"AI wording not available ({type(exc).__name__}): the full research lines are shown.")
+        exercises = [{**plan_store.plan_entry(e),
+                      # main conditions only: this plan is for them (an AI part for another condition is dropped)
+                      "why": _why(e, "other", None, known, parts.get(e["activity_type"]), main["codes"], labels,
+                                  main["codes"], patient.get("age"))}
+                     for e in chosen]
+        broken = plan_store.violations(db, exercises, ex_codes, readings, codes)
+        if broken:  # can't happen with a consistent grid; never save a broken draft
+            log.error("Main-condition draft broke the rules for patient %s: %s", patient_id, "; ".join(broken))
+            return None
+        return save("rules", exercises, patient_instructions(db, codes, RULES_OPENING, exercises, readings),
+                    why(exercises, None, first),
+                    details="\n".join([*grid_lines(left_out, profile_rules), *profile_rules]))
 
     try:
         # No condition advice for the AI: the code adds it (patient_instructions()).
@@ -564,6 +610,8 @@ def why_this_draft(codes: list[str], names: dict[str, str], left_out: list[dict]
 # signs are fixed lines added here, the same for every patient with that
 # condition, and never shortened by the AI.
 RULES_OPENING = "Start gently and go at your own pace. Do the exercises as your doctor has set them."
+MAIN_ONLY_LINE = ("Main-condition plan: only exercises our research links to the main condition(s), "
+                  "at most 5; no walking, strength, balance or breathing places.")
 # EFFORT and WARNING live in store/instruction_lines.py (P2: the patient tab colours them).
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
@@ -765,8 +813,19 @@ def generate_plan(patient_id: str, doctor_id: str, reading_days: int = plan_stor
     with session() as db:
         crossed_store.auto_uncross(db, patient_id, assessment)  # recorded again after it was crossed out (fix 17 F)
         crossed = with_doctor_names(crossed_store.state(db, patient_id, assessment))
-        draft = build_draft(db, patient_id, assessment, patient_profile(context), crossed=crossed)
-        return {"assessment": assessment, "draft": plan_store.proposal_dict(draft, full=True)}
+        profile = patient_profile(context)
+        draft = build_draft(db, patient_id, assessment, profile, crossed=crossed)
+        main_draft, main_note = None, None
+        if assessment["severity"] == "severe":
+            main_note = "Severe: a doctor writes the plan."
+        else:  # 2026-12-22: the second pipeline, next to the balanced draft
+            main_draft = build_draft(db, patient_id, assessment, profile, crossed=crossed,
+                                     pipeline="main", supersede=False)
+            if main_draft is None:
+                main_note = ("No main condition, or no allowed exercise our research links to it: "
+                             "use the balanced plan.")
+        return {"assessment": assessment, "draft": plan_store.proposal_dict(draft, full=True),
+                "main_draft": plan_store.proposal_dict(main_draft, full=True), "main_note": main_note}
 
 
 def with_doctor_names(crossed: dict[str, dict]) -> dict[str, dict]:

@@ -166,6 +166,25 @@ QUESTIONS:
 Use only activity_type values from SLOTS. Never invent anything."""
 
 
+# The main-condition plan (2026-12-22): the rules chose the exercises; the AI only
+# writes the short "why" under each, checked like the balanced plan's (agent/draft.py why_parts).
+MAIN_WHYS = """You write the short "why" under each exercise of a home-exercise plan for one patient of our clinic. A doctor reads it while reviewing the plan; you never talk to the patient.
+
+Our rules already chose the exercises, their doses and their order: only exercises our research links to the patient's main condition(s). Don't change, add or drop any. An exercise marked EVIDENCE has a line from our research on what it does for one of the patient's conditions.
+
+EXERCISES:
+{exercises}
+
+PATIENT gives the age, sex and BMI, the assessed problem and body area, and the patient's conditions. A condition with main: true is what the plan is for. A condition with crossed_out: true is no longer active: write no part for it.
+
+Return exercises: every exercise above once, by activity_type. For each, parts: one part per main condition (main: true) that the exercise has EVIDENCE for, and none for any other condition: this plan is only for the main condition(s) (condition: its code; text: a few words, at most 8, no full sentence, on what the exercise does for that condition, e.g. for BP: "lowers resting BP about 4-5 mmHg"; for knee arthritis: "stronger thighs support the knee"). The doctor reads it in seconds: no detail beyond that.
+- Base each part on that condition's EVIDENCE: you may shorten it, and any number must be copied exactly from it (a number not in it makes our code drop the part). Without EVIDENCE for a condition, write no part for it.
+- Several exercises often share the same EVIDENCE line: word the part for each exercise differently where you can, naming what that exercise works (e.g. "thigh strength also lowers sugar", "hip strength also lowers sugar"); never invent a fact to do so.
+- Never write that an exercise cures, prevents, treats, reverses or heals anything. Conditions only: never a part for a concern (e.g. weakness). Ignore medicines.
+
+Use only activity_type values from EXERCISES. Never invent anything."""
+
+
 # A patient reported a problem with one exercise of their plan (2026-12-10, agent/issue_advice.py).
 ISSUE = """A patient of our clinic reported a problem with one exercise of their doctor-approved home-exercise plan. Suggest one change to that exercise for the doctor. The doctor reviews it before anything changes; you never talk to the patient.
 

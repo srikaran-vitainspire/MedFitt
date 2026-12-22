@@ -344,6 +344,7 @@ class PlanProposal(Base):
     reason_details: Mapped[str] = mapped_column(Text, default="")
     crossed_out: Mapped[list | None] = mapped_column(JSON, nullable=True)  # fix 17 F: crossed out when drafted
     main_condition: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # fix 19: {codes, by, at, note}
+    pipeline: Mapped[str] = mapped_column(String(16), default="balanced") # balanced | main (2026-12-22)
     conditions: Mapped[list] = mapped_column(JSON, default=list)
     patient_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     based_on_plan_id: Mapped[str | None] = mapped_column(ForeignKey("plans.id"), nullable=True)

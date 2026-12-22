@@ -94,10 +94,16 @@ def latest_plan(db: Session, patient_id: str) -> Plan | None:
                       .order_by(Plan.created_at.desc()).limit(1)).first()
 
 
-def pending_proposal(db: Session, patient_id: str) -> PlanProposal | None:
-    return db.scalars(select(PlanProposal).where(PlanProposal.patient_id == patient_id,
-                                                 PlanProposal.status == "pending")
-                      .order_by(PlanProposal.created_at.desc()).limit(1)).first()
+def pending_proposal(db: Session, patient_id: str, pipeline: str | None = "balanced") -> PlanProposal | None:
+    q = select(PlanProposal).where(PlanProposal.patient_id == patient_id, PlanProposal.status == "pending")
+    if pipeline:
+        q = q.where(PlanProposal.pipeline == pipeline)
+    return db.scalars(q.order_by(PlanProposal.created_at.desc()).limit(1)).first()
+
+
+def _pending_all(db: Session, patient_id: str, but: str | None = None):
+    q = select(PlanProposal).where(PlanProposal.patient_id == patient_id, PlanProposal.status == "pending")
+    return db.scalars(q if but is None else q.where(PlanProposal.id != but)).all()
 
 
 def plan_dict(p: Plan | None) -> dict | None:
@@ -164,7 +170,8 @@ def patient_plan(db: Session, p: Plan | None, doctor_name: str | None) -> dict |
 def proposal_dict(p: PlanProposal | None, full: bool = False) -> dict | None:
     if p is None:
         return None
-    out = {"id": p.id, "kind": p.kind, "source": p.source, "status": p.status, "assessment_id": p.assessment_id,
+    out = {"id": p.id, "kind": p.kind, "source": p.source, "pipeline": p.pipeline, "status": p.status,
+           "assessment_id": p.assessment_id,
            "requested_on": p.created_at.date().isoformat()}
     if full:  # for the doctor; the patient only sees the status
         out |= {"instructions": p.instructions, "exercises": p.exercises, "changes": p.changes,
@@ -558,6 +565,32 @@ def balanced_plan(allowed: list[dict], picks: dict[str, str] | None = None, shap
     return chosen[:MAX_EXERCISES]
 
 
+# ── The main-condition plan (2026-12-22, the manager's second pipeline) ─────
+# Only exercises our research links to a main condition; no places. Holds stay
+# out, as in the balanced plan (they raise BP; the doctor can add them).
+MAIN_ONLY_SKIP = ("isometric",)
+
+
+def main_only_plan(allowed: list[dict], main: list[str]) -> list[dict]:
+    """At most MAX_EXERCISES from `allowed` (already safe for every condition),
+    each with a research line for a main condition. Lines for every main
+    condition first, then the main conditions take turns, each by usefulness
+    rank. Fewer when fewer qualify: never filled up with others."""
+    main = [m for m in main if m != "none"]
+    lines = lambda e: [m for m in main if m in (e.get("benefit_by_code") or {})]
+    pool = sorted((e for e in allowed if lines(e) and e["exercise_type"] not in MAIN_ONLY_SKIP),
+                  key=lambda e: e["rank"])
+    chosen = [e for e in pool if len(lines(e)) == len(main)][:MAX_EXERCISES]
+    queues = [[e for e in pool if m in lines(e)] for m in main]
+    while len(chosen) < MAX_EXERCISES and any(queues):
+        for q in queues:
+            while q and q[0] in chosen:
+                q.pop(0)
+            if q and len(chosen) < MAX_EXERCISES:
+                chosen.append(q.pop(0))
+    return chosen
+
+
 def core_exercise(allowed: list[dict]) -> dict | None:
     """The walking-type exercise every draft starts with: the first of
     CORE_AEROBIC the patient is allowed, or None."""
@@ -617,10 +650,9 @@ def condition_names(db: Session, codes: list[str]) -> dict[str, str]:
 
 
 def pending_superseded(db: Session, patient_id: str) -> None:
-    """A new draft replaces the one waiting for review."""
-    pending = pending_proposal(db, patient_id)
-    if pending is not None:
-        pending.status = "superseded"
+    """A new Generate replaces every draft waiting for review (both pipelines)."""
+    for p in _pending_all(db, patient_id):
+        p.status = "superseded"
 
 
 # ── Rules by reading (BP, sugar, Hb, SpO2, resting pulse) ────────────────────
@@ -897,6 +929,7 @@ def review_queue(db: Session) -> list[dict]:
                       .where(PlanProposal.status == "pending")
                       .order_by(PlanProposal.created_at)).all()
     return [{"proposal_id": p.id, "patient_id": p.patient_id, "kind": p.kind, "source": p.source,
+             "pipeline": p.pipeline,
              "severity": a.severity, "problem": a.problem, "age": a.age, "sex": a.sex, "requested_at": p.created_at.isoformat(timespec="minutes")}
             for p, a in rows]
 
@@ -1009,6 +1042,8 @@ def approve(db: Session, proposal: PlanProposal, doctor_id: str, instructions: s
     db.add(plan)
     db.flush()
     proposal.status, proposal.approved_plan_id = "approved", plan.id
+    for other in _pending_all(db, proposal.patient_id, but=proposal.id):  # the other pipeline's draft
+        other.status = "superseded"
     _reviewed(proposal, doctor_id, note, reviewer_name)
     return plan
 

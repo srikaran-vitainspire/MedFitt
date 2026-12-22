@@ -9,6 +9,11 @@ import WeekTable from "./WeekTable.jsx";
 
 const KIND = { starter: "First plan", update: "Update to current plan" };
 const SOURCE = { ai: "AI draft", rules: "Rules draft", doctor: "Doctor must write" };
+// 2026-12-22: two drafts side by side, one per pipeline (agent/draft.py generate_plan).
+const PIPELINE = {
+  balanced: ["Balanced plan", "Walking, leg and upper-body strength, balance or the main condition, breathing."],
+  main: ["Main-condition plan", "Only exercises our research links to the main condition(s), at most 5."],
+};
 const dose = (d) => (d ? `${d.sets} × ${d.amount}` : "—");
 // How far back readings count for "Generate plan". Older readings can only make
 // the plan stricter (an old BP counts only if high); lab results always count
@@ -27,6 +32,8 @@ export default function AgentPanel({ patientId, version, onChanged }) {
   const [editing, setEditing] = useState(false); // the current plan's editor is open (2026-12-09)
   // 2026-12-10: a suggested change applied from a reported problem: the editor opens with it filled in.
   const [editStart, setEditStart] = useState(null);
+  // 2026-12-22: a cross-out or main-condition change in the shared box refreshes both drafts' warnings.
+  const [crossVersion, setCrossVersion] = useState(0);
 
   useEffect(() => {
     setError("");
@@ -36,7 +43,7 @@ export default function AgentPanel({ patientId, version, onChanged }) {
   }, [patientId, version]);
 
   async function generate() {
-    if (data?.pending && !window.confirm("A draft is already waiting. Replace it with a new one?")) return;
+    if ((data?.pending || data?.pending_main) && !window.confirm("Drafts are already waiting. Replace them with new ones?")) return;
     setBusy(true);
     setError("");
     try {
@@ -50,7 +57,7 @@ export default function AgentPanel({ patientId, version, onChanged }) {
   }
 
   if (!data) return error ? <p className="error">{error}</p> : null;
-  const { plan, pending, assessment, open_case } = data;
+  const { plan, pending, pending_main, assessment, open_case } = data;
 
   return (
     <>
@@ -70,13 +77,39 @@ export default function AgentPanel({ patientId, version, onChanged }) {
           </select>
         </label>
         <button className="primary" onClick={generate} disabled={busy}>
-          {busy ? "Working…" : pending ? "Generate again" : "Generate plan"}
+          {busy ? "Working…" : pending || pending_main ? "Generate again" : "Generate plans"}
         </button>
       </div>
       {error && <p className="error small pad">{error}</p>}
       {open_case && <CaseCard c={open_case} onChanged={onChanged} />}
-      {pending && (
-        <ReviewCard key={pending.id} p={pending} patientId={patientId} assessment={assessment} onChanged={onChanged} />
+      {(pending || pending_main) && (
+        // 2026-12-22: the balanced and the main-condition drafts side by side; approving one replaces the other.
+        // The assessment and the conditions belong to the patient, not to one draft: one box above both.
+        <>
+        <PatientConditions patientId={patientId} assessment={assessment} conditions={(pending || pending_main).conditions}
+                           crossVersion={crossVersion} onCrossed={() => setCrossVersion((v) => v + 1)} />
+        <div className="review-pair">
+          {pending ? (
+            <ReviewCard key={pending.id} p={pending} patientId={patientId} crossVersion={crossVersion} onChanged={onChanged} />
+          ) : (
+            <div />
+          )}
+          {pending_main ? (
+            <ReviewCard key={pending_main.id} p={pending_main} patientId={patientId} crossVersion={crossVersion}
+                        onChanged={onChanged} secondary />
+          ) : pending && pending.source !== "doctor" ? (
+            <div className="card notice review-card routine">
+              <div className="row-between review-head">
+                <h2>{PIPELINE.main[0]}</h2>
+              </div>
+              <p className="small muted">
+                No main-condition draft: no main condition is set, or no allowed exercise has research for it.
+                Use the balanced plan, or set a main condition and generate again.
+              </p>
+            </div>
+          ) : null}
+        </div>
+        </>
       )}
       <div className="card current-plan">
         <div className="row-between current-head">
@@ -706,15 +739,51 @@ function AssessmentView({ a, crossed = {} }) {
   );
 }
 
-function ReviewCard({ p, patientId, assessment, onChanged }) {
+// The assessment and the condition buttons (2026-12-22, two drafts): one box above both
+// drafts, PatientConditions; crossing a condition out there bumps `crossVersion`, which
+// refreshes this draft's list and warnings. `secondary`: the main-condition draft.
+function PatientConditions({ patientId, assessment, conditions, crossVersion, onCrossed }) {
+  // Fix 17 F: the condition buttons; crossVersion refreshes the list after a cross or uncross.
+  const [buttons, setButtons] = useState({ conditions: [], fixed: [] });
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api("GET", `/patients/${patientId}/conditions?${new URLSearchParams({ conditions: conditions.join(",") })}`)
+      .then(setButtons)
+      .catch((e) => setError(e.message));
+  }, [conditions, patientId, crossVersion]);
+
+  async function post(path, body) {
+    setError("");
+    try {
+      await api("POST", `/patients/${patientId}/${path}`, body);
+      onCrossed();
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  return (
+    <div className="card patient-conditions">
+      {assessment && (
+        <AssessmentView a={assessment}
+                        crossed={Object.fromEntries(buttons.conditions.filter((c) => c.crossed).map((c) => [c.code, c.crossed]))} />
+      )}
+      <ConditionButtons buttons={buttons} assessment={assessment}
+                        onToggle={(code, crossed) => post("crossed", { code, crossed })}
+                        onMain={(codes) => post("main", { codes })} /* fix 19: used from the next "Generate again" */ />
+      <p className="small muted">Applies to both plans. After a change, click <strong>Generate again</strong> to redraft them.</p>
+      {error && <p className="error small">{error}</p>}
+    </div>
+  );
+}
+
+function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }) {
   const [exercises, setExercises] = useState(p.exercises);
   const [instructions, setInstructions] = useState(p.instructions);
   const [catalog, setCatalog] = useState([]);
   const [warnings, setWarnings] = useState({});
   const [schedule, setSchedule] = useState({});  // 2026-12-10: the weekly timetable, from /plans/check
-  // Fix 17 F: the condition buttons; crossVersion refreshes the list and the warnings after a cross or uncross.
-  const [buttons, setButtons] = useState({ conditions: [], fixed: [] });
-  const [crossVersion, setCrossVersion] = useState(0);
   const [note, setNote] = useState("");
   // The portal: no login, so the doctor may type their name; kept with the review (optional).
   const [reviewer, setReviewer] = useState("");
@@ -724,9 +793,6 @@ function ReviewCard({ p, patientId, assessment, onChanged }) {
     const params = new URLSearchParams({ conditions: p.conditions.join(","), patient_id: patientId });
     api("GET", `/exercises?${params}`)
       .then(setCatalog)
-      .catch((e) => setError(e.message));
-    api("GET", `/patients/${patientId}/conditions?${new URLSearchParams({ conditions: p.conditions.join(",") })}`)
-      .then(setButtons)
       .catch((e) => setError(e.message));
   }, [p.conditions, patientId, crossVersion]);
 
@@ -740,27 +806,6 @@ function ReviewCard({ p, patientId, assessment, onChanged }) {
     }, 300);
     return () => clearTimeout(t);
   }, [exercises, p.conditions, patientId, crossVersion]);
-
-  async function toggleCross(code, crossed) {
-    setError("");
-    try {
-      await api("POST", `/patients/${patientId}/crossed`, { code, crossed });
-      setCrossVersion((v) => v + 1);
-    } catch (e) {
-      setError(e.message);
-    }
-  }
-
-  // Fix 19: the doctor changes the main condition(s); used from the next "Generate again".
-  async function chooseMain(codes) {
-    setError("");
-    try {
-      await api("POST", `/patients/${patientId}/main`, { codes });
-      setCrossVersion((v) => v + 1);
-    } catch (e) {
-      setError(e.message);
-    }
-  }
 
   const update = (i, field, value) => setExercises((xs) => xs.map((x, j) => (j === i ? { ...x, [field]: value } : x)));
   const remove = (i) => setExercises((xs) => xs.filter((_, j) => j !== i));
@@ -790,16 +835,15 @@ function ReviewCard({ p, patientId, assessment, onChanged }) {
   return (
     <div className={`card notice review-card ${p.source === "doctor" ? "priority" : "routine"}`}>
       <div className="row-between review-head">
-        <h2>Plan to review</h2>
+        <div>
+          <h2>{PIPELINE[p.pipeline]?.[0] || "Plan to review"}</h2>
+          {p.source !== "doctor" && PIPELINE[p.pipeline] && <div className="small muted">{PIPELINE[p.pipeline][1]}</div>}
+        </div>
         <span className="review-badges">
           <span className={`badge ${p.source === "doctor" ? "priority" : "routine"}`}>{SOURCE[p.source] || p.source}</span>
           <span className="badge">{KIND[p.kind] || p.kind}</span>
         </span>
       </div>
-      {assessment && (
-        <AssessmentView a={assessment}
-                        crossed={Object.fromEntries(buttons.conditions.filter((c) => c.crossed).map((c) => [c.code, c.crossed]))} />
-      )}
       {/* UI redesign (step 4): "Why this draft" and "Ask before approving" side by side. */}
       <div className="review-info">
         {p.source === "doctor" ? (
@@ -874,7 +918,7 @@ function ReviewCard({ p, patientId, assessment, onChanged }) {
 
       {/* Fix 17 (2026-12-01): the weekly walking line is gone; "Dose" in "Why this draft" says it.
           2026-12-09: the conditions sit under the exercise cards, full width, not as a card. */}
-      <ConditionButtons buttons={buttons} assessment={assessment} onToggle={toggleCross} onMain={chooseMain} />
+
 
       {/* 2026-12-09: a small picker just above the instructions, not a card. */}
       <div className="add-exercise">
@@ -918,7 +962,7 @@ function ReviewCard({ p, patientId, assessment, onChanged }) {
                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M20 6 9 17l-5-5" />
           </svg>
-          Approve plan
+          {secondary ? "Approve this plan" : "Approve plan"}
         </button>
       </div>
     </div>

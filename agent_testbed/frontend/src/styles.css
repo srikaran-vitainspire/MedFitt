@@ -661,3 +661,9 @@ button.primary.small { min-height: 38px; padding: 0 14px; border-radius: 10px; }
 .record-grid > .card, .record-grid > .error { break-inside: avoid; margin: 0 0 16px; }
 .record-grid > .record-summary, .record-grid > .raw, .record-grid > .error { column-span: all; }
 .record-grid > .record-section:has(table) { grid-column: auto; }
+
+/* 2026-12-22: the balanced and main-condition drafts side by side */
+.review-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.review-pair > .card { margin-bottom: 16px; min-width: 0; }
+.review-pair .exercises { grid-template-columns: 1fr; }
+@media (max-width: 1100px) { .review-pair { grid-template-columns: 1fr; } }

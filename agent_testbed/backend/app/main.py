@@ -338,6 +338,8 @@ def agent_data(patient_id: str):
         plan = plan_store.latest_plan(db, patient_id)
         return {"plan": plan and {**plan_store.plan_dict(plan), "last_edit": plan_store.last_edit(db, plan)},
                 "pending": plan_store.proposal_dict(pending, full=True),
+                # 2026-12-22: the main-condition draft, next to the balanced one
+                "pending_main": plan_store.proposal_dict(plan_store.pending_proposal(db, patient_id, "main"), full=True),
                 "assessment": assessment_store.assessment_dict(assessment),
                 "open_case": case_store.case_dict(case_store.open_case(db, patient_id))}
 

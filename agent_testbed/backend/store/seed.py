@@ -57,6 +57,7 @@ ADDED_COLUMNS = (
     f'ALTER TABLE "{SCHEMA}".plan_proposals ADD COLUMN IF NOT EXISTS main_condition JSON',  # fix 19
     f'ALTER TABLE "{SCHEMA}".plan_proposals ADD COLUMN IF NOT EXISTS reviewer_name VARCHAR(100)',  # the portal
     f'ALTER TABLE "{SCHEMA}".plans ADD COLUMN IF NOT EXISTS reviewer_name VARCHAR(100)',  # the portal
+    f'ALTER TABLE "{SCHEMA}".plan_proposals ADD COLUMN IF NOT EXISTS pipeline VARCHAR(16) NOT NULL DEFAULT ' "'balanced'",
     f'ALTER TABLE "{SCHEMA}".assessments ADD COLUMN IF NOT EXISTS age INTEGER',  # the review queue
     f'ALTER TABLE "{SCHEMA}".assessments ADD COLUMN IF NOT EXISTS sex VARCHAR(16)',  # the review queue
     f'ALTER TABLE "{SCHEMA}".exercise_issues ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ',  # resolved mark
