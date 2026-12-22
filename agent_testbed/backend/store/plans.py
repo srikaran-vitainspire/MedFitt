@@ -39,6 +39,10 @@ from store.models import (Assessment, Condition, Exercise, Plan, PlanEdit, PlanP
 
 # PROVISIONAL thresholds so we can build; the doctor confirms or replaces them.
 OLDER_AGE = 60         # at or above: high-impact and floor exercises left out, doses one step lower
+# 2026-12-22 (client's age bands 18-39, 40-59, 60+): under this age, doses start one
+# step above the defaults, only when nothing argues against it (younger_step_up()).
+# 40-59 keep the defaults. Provisional: no guideline sets doses by age band.
+YOUNGER_AGE = 40
 # Not stepped down at OLDER_AGE (2026-12-17, 011f5bcd): a 5-second hold is too short to
 # stretch the sole; the trial used about 10 (DiGiovanni 2003).
 KEEP_DOSE_WHEN_OLDER = {"plantar_stretch"}
@@ -252,6 +256,24 @@ def _usefulness(db: Session, codes: list[str]) -> dict[str, int]:
     return dict(rows)
 
 
+def younger_step_up(age: int | None, bmi: float | None, reading_lines: list[str]) -> tuple[bool, str | None]:
+    """(step the doses up, why not) for the 18-39 band (2026-12-22). Up only with
+    a known BMI from 18.5 to under 30 and no reading rule or missing-reading card
+    at all (e.g. BP above target, sugar not known, a fast pulse): each of those
+    keeps the defaults. Not 18-39: (False, None), nothing to say."""
+    if age is None or age >= YOUNGER_AGE:
+        return False, None
+    if bmi is None:
+        return False, "BMI not known"
+    if bmi >= HIGH_BMI:
+        return False, f"BMI {bmi} >= {HIGH_BMI:g}"
+    if bmi < UNDERWEIGHT_BMI:
+        return False, f"BMI {bmi} < {UNDERWEIGHT_BMI:g}"
+    if reading_lines:
+        return False, "a reading rule applies (see above)"
+    return True, None
+
+
 def candidates(db: Session, codes: list[str], age: int | None,
                bmi: float | None, readings: dict | None = None,
                card_codes: list[str] | None = None) -> tuple[list[dict], list[str]]:
@@ -322,11 +344,14 @@ def candidates_detail(db: Session, codes: list[str], age: int | None, bmi: float
     # "safe" before "modify": a starter plan stays moderate.
     approved.sort(key=lambda e: (e["verdict"] == "modify", first(e), ranks.get(e["activity_type"], 99),
                                  by_type[e["activity_type"]].priority_order))
+    younger, kept_why = younger_step_up(age, bmi, reading_lines)
     out = []
     for e in approved:
         amount, step = e["default_amount"], by_type[e["activity_type"]].progression_step
         if older and amount - step >= step - 1e-9 and e["activity_type"] not in KEEP_DOSE_WHEN_OLDER:
             amount = round(amount - step, 2)
+        elif younger:  # 18-39 with nothing against it: one step up, never above the exercise's limit
+            amount = round(min(amount + step, by_type[e["activity_type"]].max_amount), 2)
         ex = by_type[e["activity_type"]]
         out.append({"activity_type": e["activity_type"], "name": e["display_name"], "unit": e["unit"],
                     "sets": e["default_sets"], "amount": amount, "notes": " ".join(e["notes"]),
@@ -340,6 +365,10 @@ def candidates_detail(db: Session, codes: list[str], age: int | None, bmi: float
                     "rank": (ranks.get(e["activity_type"]) or 99, ex.priority_order)})
     if older and out:
         rules.append(f"Doses one step below the defaults: age {age} >= {OLDER_AGE} (provisional rule)")
+    elif younger and out:
+        rules.append(f"Doses one step above the defaults: age {age}, under {YOUNGER_AGE} (provisional rule)")
+    elif kept_why and out:
+        rules.append(f"Doses at the defaults, not one step above for age {age}: {kept_why} (provisional rule)")
     return out, rules, groups
 
 

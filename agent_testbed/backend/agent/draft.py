@@ -33,6 +33,7 @@ from agent.conditions import load_reference
 from agent.routing import AI_SEVERE, _record_span, height_question
 from agent.llm import ask_structured
 from agent.prompts import DRAFT, MAIN_WHYS
+from app.clinic import NOT_FOUND
 from app.source import clinic
 from store import cards as condition_cards
 from store import crossed as crossed_store
@@ -808,7 +809,7 @@ def generate_plan(patient_id: str, doctor_id: str, reading_days: int = plan_stor
     `reading_days`: how far back readings count (the doctor's choice)."""
     context = clinic.patient_context(patient_id)
     if context is None:
-        raise ValueError("Patient not found")
+        raise ValueError(NOT_FOUND)
     assessment = run_assessment(patient_id, doctor_id, context=context, reading_days=reading_days)
     with session() as db:
         crossed_store.auto_uncross(db, patient_id, assessment)  # recorded again after it was crossed out (fix 17 F)

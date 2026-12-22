@@ -25,6 +25,7 @@ from agent.main import AgentUnavailable, close_memory, open_memory, prune_memory
 from app import patient_api
 from app.config import settings
 from app.db import fetch_one, pool
+from app.clinic import NOT_FOUND
 from app.source import USING_API, clinic
 from store import assessments as assessment_store
 from store import cases as case_store
@@ -105,7 +106,7 @@ def visit_history(patient_id: str):
     Screen only: the AI reads the latest visits from the context."""
     visits = clinic.visit_history(patient_id)
     if visits is None:
-        raise HTTPException(404, "Patient not found")
+        raise HTTPException(404, NOT_FOUND)
     return visits
 
 
@@ -113,7 +114,7 @@ def visit_history(patient_id: str):
 def patient_context(patient_id: str):
     context = clinic.patient_context(patient_id)
     if context is None:
-        raise HTTPException(404, "Patient not found")
+        raise HTTPException(404, NOT_FOUND)
     return context
 
 

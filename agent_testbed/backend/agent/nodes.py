@@ -17,6 +17,7 @@ from agent.draft import with_doctor_names
 from agent.llm import ask_with_tools  # ask: only the old chat() used it (step 8)
 from agent.prompts import DOCTOR_CHAT, core_block, status_block  # record_block: unused (step 8)
 from agent.routing import finalize
+from app.clinic import NOT_FOUND
 from app.source import clinic
 from store import assessments as assessment_store
 from store import cases as case_store
@@ -42,7 +43,7 @@ class AgentUnavailable(Exception):
 def load_context(state: dict) -> dict:
     context = clinic.patient_context(state["patient_id"])
     if context is None:
-        raise ValueError("Patient not found")
+        raise ValueError(NOT_FOUND)
     pid = state["patient_id"]
     today = date.today()
     with session() as db:

@@ -28,6 +28,7 @@ from agent.conditions import Finding, RuleResult, has_phrase, is_recent, load_re
 from agent.llm import MODEL, ask_structured
 from agent.prompts import ASSESS
 from agent.routing import finalize
+from app.clinic import NOT_FOUND
 from app.source import clinic
 from store import assessments as assessment_store
 from store import plans as plan_store
@@ -364,7 +365,7 @@ def run_assessment(patient_id: str, doctor_id: str, today: date | None = None,
     today = today or date.today()
     context = context or clinic.patient_context(patient_id)
     if context is None:
-        raise ValueError("Patient not found")
+        raise ValueError(NOT_FOUND)
     with session() as db:
         ref = load_reference(db)
     rules = rule_findings(context, ref, today)

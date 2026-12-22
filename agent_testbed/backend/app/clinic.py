@@ -27,6 +27,14 @@ _VITAL_KEYS = ("bp", "bp_sys", "bp_dia", "pulse", "spo2", "temp_f", "temp_c", "s
 RECENT_VISITS = 10       # visits the context looks back over
 FLAG_VISITS = 5          # visits whose vital flags count as "recent"
 MIN_AGE = 18             # the agent is for adults
+MAX_AGE = 84             # 2026-12-22 (user): 85 and over are left out, like children
+NOT_FOUND = f"Patient not found, or outside the ages the agent covers ({MIN_AGE} to {MAX_AGE})"
+
+
+def in_age_range(age) -> bool:
+    """Whether the agent covers this age: MIN_AGE to MAX_AGE. An unknown age is
+    allowed (user, 2026-12-22): the plan rules then treat it as possibly older."""
+    return age is None or MIN_AGE <= age <= MAX_AGE
 HISTORY_VISITS = 500     # the doctor's visit-history picker (screen only, never the AI)
 
 # The patient's latest completed visits, as a subquery every context query
@@ -68,12 +76,12 @@ def patients(doctor_id: str | None, search: str, limit: int, min_visits: int,
                 WHERE e.key = ANY(%(conditions)s) AND (e.value ->> 'present') = 'true') AS history
         FROM seen s JOIN patient p ON p.id = s.patient_id
         WHERE {_LIVE_PATIENT}
-          AND p.age_years >= %(min_age)s
+          AND (p.age_years IS NULL OR p.age_years BETWEEN %(min_age)s AND %(max_age)s)
           AND (%(search)s = '' OR p.id::text LIKE %(search)s || '%%')
         ORDER BY s.last_visit DESC
         LIMIT %(limit)s
     """, {"doctor": doctor_id, "search": search.strip().lower(), "limit": limit,
-          "min_visits": min_visits, "min_age": min_age, "conditions": list(_HISTORY_CONDITIONS)})
+          "min_visits": min_visits, "min_age": min_age, "max_age": MAX_AGE, "conditions": list(_HISTORY_CONDITIONS)})
 
 
 def doctor_name(doctor_id: str) -> str | None:
@@ -88,7 +96,7 @@ def doctor_name(doctor_id: str) -> str | None:
 
 def patient_doctors(patient_id: str) -> list[dict]:
     """The doctors who saw this patient (completed visits), most visits first.
-    Empty for an unknown id or a child."""
+    Empty for an unknown id or an age the agent doesn't cover."""
     try:
         return fetch_all(f"""
             SELECT u.id::text AS id, trim(concat_ws(' ', u.first_name, u.last_name)) AS name,
@@ -97,10 +105,10 @@ def patient_doctors(patient_id: str) -> list[dict]:
             JOIN patient p ON p.id = v.patient_id
             JOIN "user" u ON u.id = v.assigned_doctor_user_id
             WHERE v.patient_id = %(id)s::uuid AND v.deleted_at IS NULL AND v.status = 'COMPLETED'
-              AND {_LIVE_PATIENT} AND p.age_years >= %(min_age)s
+              AND {_LIVE_PATIENT} AND (p.age_years IS NULL OR p.age_years BETWEEN %(min_age)s AND %(max_age)s)
             GROUP BY u.id
             ORDER BY visits DESC, last_visit DESC
-        """, {"id": patient_id, "min_age": MIN_AGE})
+        """, {"id": patient_id, "min_age": MIN_AGE, "max_age": MAX_AGE})
     except Exception:  # not a clinic id
         return []
 
@@ -160,10 +168,12 @@ def _visit_entries(visits: list[dict], prescriptions: list[dict], medicines_by_r
 def visit_history(patient_id: str) -> list[dict] | None:
     """Every completed visit (up to HISTORY_VISITS), newest first, in
     patient_context()'s "visits" shape: for the doctor's visit-history
-    picker. Screen only, never sent to the AI. None for an unknown patient."""
+    picker. Screen only, never sent to the AI. None for an unknown patient
+    or an age the agent doesn't cover."""
     queries = _context_queries(HISTORY_VISITS)
     args = {"id": patient_id}
-    if fetch_one(queries["patient"][1], args) is None:
+    p = fetch_one(queries["patient"][1], args)
+    if p is None or not in_age_range(p["age_years"]):
         return None
     visits, prescriptions, medicines = (fetch_all(queries[name][1], args)
                                         for name in ("visits", "prescriptions", "medicines"))
@@ -242,7 +252,7 @@ def patient_context(patient_id: str) -> dict | None:
                    for name, (kind, sql) in queries.items()}
         r = {name: f.result() for name, f in futures.items()}
     p = r["patient"]
-    if p is None:
+    if p is None or not in_age_range(p["age_years"]):  # 2026-12-22: 18 to 84 only
         return None
     visits, prescriptions = r["visits"], r["prescriptions"]
     latest_rx = prescriptions[0] if prescriptions else None
