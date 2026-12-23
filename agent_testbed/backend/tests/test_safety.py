@@ -68,6 +68,16 @@ def test_rules_severe_stays_severe_when_the_ai_says_mild(ref, ctx, reason):
     assert any(reason in r for r in out["severe_reasons"])
 
 
+def test_the_bp_stop_reason_names_the_reading(ref):
+    """B6 00e674b6 (2026-12-23): 'doctor recorded: "Hypertension" (and 3 more)'
+    hid the 162/90 that decided it."""
+    ctx = context(visits=[visit("2026-10-20", diagnosis="HTN", bp="162/90")],
+                  flags=[flag("BP_SYS_HIGH", "HIGH", "2026-10-20")],
+                  recorded=[{"name": "Hypertension"}])
+    bp = next(r for r in assess(ctx, ref)["severe_reasons"] if r.startswith("BP not under control"))
+    assert "needs a doctor: BP 162/90" in bp, bp
+
+
 def test_ai_controlled_bp_cannot_override_high_flags(ref):
     ctx = context(visits=[visit("2026-10-20", diagnosis="HTN", bp="160/100")],
                   flags=[flag("BP_SYS_HIGH", "HIGH", "2026-10-20")])

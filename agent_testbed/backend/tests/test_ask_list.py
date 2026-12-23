@@ -220,3 +220,35 @@ def test_a_weight_slip_is_asked(db):
     p = draft(db, ["none"], MAN_BMI_31, ai_tidying(lambda n: [(short, [n(f"From the record: {slip}")])]),
               concerns=[slip])
     assert short in p.ask_first
+
+
+# ── The main-condition draft asks what the balanced draft asks (2026-12-23) ──
+
+def test_the_main_draft_uses_the_balanced_drafts_merged_questions(db):
+    """825ce295: the main card showed the raw pulse concern and missed the AI's own
+    breastfeeding question; both cards of one Generate now ask the same."""
+    from store import main_condition as main_store
+    main_store.set_main(db, "p1", ["bp_controlled"], "doc")
+    a = {**assessment(["bp_controlled"]), "concerns": [PULSE]}
+    raw, worded = f"From the record: {PULSE}", "What is the cause of the fast pulse?"
+    own = "Is she breastfeeding, or has she given birth recently?"
+    shared = {}
+    balanced = build_draft(db, "p1", a, WOMAN, shared=shared,
+                           ask_ai=ai_tidying(lambda n: [(worded, [n(raw)]), (own, [])]))
+    main = build_draft(db, "p1", a, WOMAN, pipeline="main", supersede=False, shared=shared, ask_whys=ai_down)
+    assert balanced.source == "ai" and main is not None and main.pipeline == "main"
+    for p in (balanced, main):
+        assert worded in p.ask_first and own in p.ask_first and raw not in p.ask_first
+
+
+def test_with_the_ai_down_the_main_draft_keeps_the_rules_list(db):
+    from store import main_condition as main_store
+    main_store.set_main(db, "p1", ["bp_controlled"], "doc")
+    a = {**assessment(["bp_controlled"]), "concerns": []}
+    shared = {}
+    balanced = build_draft(db, "p1", a, WOMAN, shared=shared, ask_ai=ai_down)
+    main = build_draft(db, "p1", a, WOMAN, pipeline="main", supersede=False, shared=shared, ask_whys=ai_down)
+    assert "ask" not in shared and balanced.source == "rules"
+    assert CHEST in main.ask_first and PREGNANT in main.ask_first
+    assert [q for q in main.ask_first if q not in (FLOOR, HANDS)] == \
+        [q for q in balanced.ask_first if q not in (FLOOR, HANDS)]  # only_if questions follow each plan

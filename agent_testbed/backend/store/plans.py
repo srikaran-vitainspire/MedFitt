@@ -545,9 +545,13 @@ def plan_slots(allowed: list[dict], shape: dict | None = None) -> list[tuple[str
     # another condition's best could lead with no line for the main one (BP +
     # slipped disc: Dead Bug first, "BP: safe for it, but not aimed at it");
     # the others stay offered, after them.
+    # 2026-12-23 (bd8b445c, BP + diabetes main): the more main conditions an option
+    # helps, the earlier. Before, any one line counted the same: Wall Pelvic Tilt
+    # (diabetes only, rank 3) led the main place before Calf Raise (both, rank 4),
+    # and the AI took it: "BP: safe for it, but not aimed at it". One main: as before.
     main = set((shape or {}).get("main") or [])
-    no_line = lambda e: bool(main) and not main & set(e.get("benefit_by_code") or {})
-    by_rank = lambda options: sorted(options, key=lambda e: (no_line(e), e["rank"]))
+    missed = lambda e: len(main - set(e.get("benefit_by_code") or {}))  # main conditions it has no line for
+    by_rank = lambda options: sorted(options, key=lambda e: (missed(e), e["rank"]))
     places = body_places(allowed, shape)
     replace = {place: (part, lambda e, part=part: e["body_part"] == part) for part, place in places.items()}
     # 2026-12-18: hand or shoulder pain that got no place of its own (the main
@@ -560,7 +564,7 @@ def plan_slots(allowed: list[dict], shape: dict | None = None) -> list[tuple[str
     for name, fits in (replace.get("balance" if n == MAIN_SLOT else n, (n, f)) for n, f in _slot_list(shape)):
         options = by_rank(e for e in pool if fits(e))
         if name == "upper-body strength" and displaced:
-            options = sorted(options, key=lambda e: (cautions(e), no_line(e), e["rank"]))
+            options = sorted(options, key=lambda e: (cautions(e), missed(e), e["rank"]))
         if name == MAIN_SLOT:
             options = [e for e in options if e["activity_type"] not in used]
             breathing = by_rank(e for e in pool if e["exercise_type"] == "breathing")

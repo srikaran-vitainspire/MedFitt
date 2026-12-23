@@ -342,12 +342,17 @@ def build_draft(db: Session, patient_id: str, assessment: dict, patient: dict,
                 ask_ai: Callable[[dict, dict, list[dict]], AIDraft] = _ask_ai,
                 today: date | None = None, crossed: dict[str, dict] | None = None,
                 pipeline: str = "balanced", supersede: bool = True,
-                ask_whys: Callable[[dict, dict, list[dict]], AIWhys] = _ask_whys) -> PlanProposal | None:
+                ask_whys: Callable[[dict, dict, list[dict]], AIWhys] = _ask_whys,
+                shared: dict | None = None) -> PlanProposal | None:
     """Save and return the draft for one assessment. `patient` is
     {age, sex, bmi, record, ...}. `crossed`: conditions a doctor crossed out
     (store.crossed.state, fix 17 F): they don't count for choosing the
     exercises (their missing-reading cards still do); everything else (the
-    ask list, the advice, "This draft is for") still has them."""
+    ask list, the advice, "This draft is for") still has them.
+    `shared` (2026-12-23): one dict for both drafts of one Generate. The
+    balanced AI draft leaves its merged questions there ("ask"); the main draft
+    uses them, so both cards ask the same (825ce295: the main card showed the
+    raw pulse concern and missed the AI's breastfeeding question)."""
     codes = assessment["codes"]
     crossed = crossed or {}
     ex_codes = crossed_store.active(codes, crossed)  # the conditions that decide the exercises
@@ -439,8 +444,11 @@ def build_draft(db: Session, patient_id: str, assessment: dict, patient: dict,
         if broken:  # can't happen with a consistent grid; never save a broken draft
             log.error("Main-condition draft broke the rules for patient %s: %s", patient_id, "; ".join(broken))
             return None
+        # The balanced AI draft's merged questions, checked again against these exercises (only_if)
+        ai_asks = (shared or {}).get("ask")
         return save("rules", exercises, patient_instructions(db, codes, RULES_OPENING, exercises, readings),
                     why(exercises, None, first),
+                    tidy_asks(db, items, exercises, ai_asks, known) if ai_asks is not None else None,
                     details="\n".join([*grid_lines(left_out, profile_rules), *profile_rules]))
 
     try:
@@ -454,6 +462,8 @@ def build_draft(db: Session, patient_id: str, assessment: dict, patient: dict,
         log.error("Draft AI call failed for patient %s: %s", patient_id, exc)
         answer, problems = None, [f"the AI was unavailable ({type(exc).__name__})"]
     if not problems:
+        if shared is not None:
+            shared["ask"] = answer.ask  # for the main-condition draft (2026-12-23)
         return save("ai", exercises, patient_instructions(db, codes, answer.instructions, exercises, readings),
                     why(exercises, answer, []), tidy_asks(db, items, exercises, answer.ask, known),
                     details="\n".join([*grid_lines(left_out, profile_rules), *profile_rules, DOSES_LINE]))
@@ -597,7 +607,11 @@ def why_this_draft(codes: list[str], names: dict[str, str], left_out: list[dict]
                      "They don't change the exercises.")
     weekly = plan_store.minutes_per_week(exercises)
     if weekly:
-        lines.append(f"Dose: walking starts at {weekly} minutes a week"
+        # 2026-12-23 (825ce295): the main-condition plan had Walking and Marching on the
+        # Spot; "walking starts at 110 minutes" counted both. Name them when there are several.
+        counted = [x.get("name") or x["activity_type"] for x in exercises if plan_store.minutes_per_week([x])]
+        what = "walking" if len(counted) < 2 else f"walking-type activity ({', '.join(counted)})"
+        lines.append(f"Dose: {what} starts at {weekly} minutes a week"
                      + (f", building to about {BENEFIT_MINUTES} (the amount the research is based on)"
                         if weekly < BENEFIT_MINUTES else "")
                      + f"; review {review_days} days after approval.")
@@ -815,13 +829,14 @@ def generate_plan(patient_id: str, doctor_id: str, reading_days: int = plan_stor
         crossed_store.auto_uncross(db, patient_id, assessment)  # recorded again after it was crossed out (fix 17 F)
         crossed = with_doctor_names(crossed_store.state(db, patient_id, assessment))
         profile = patient_profile(context)
-        draft = build_draft(db, patient_id, assessment, profile, crossed=crossed)
+        shared: dict = {}  # the balanced draft's questions, for the main draft (2026-12-23)
+        draft = build_draft(db, patient_id, assessment, profile, crossed=crossed, shared=shared)
         main_draft, main_note = None, None
         if assessment["severity"] == "severe":
             main_note = "Severe: a doctor writes the plan."
         else:  # 2026-12-22: the second pipeline, next to the balanced draft
             main_draft = build_draft(db, patient_id, assessment, profile, crossed=crossed,
-                                     pipeline="main", supersede=False)
+                                     pipeline="main", supersede=False, shared=shared)
             if main_draft is None:
                 main_note = ("No main condition, or no allowed exercise our research links to it: "
                              "use the balanced plan.")

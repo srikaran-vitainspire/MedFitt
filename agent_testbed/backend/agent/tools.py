@@ -43,7 +43,7 @@ EXERCISE_TYPES = ("aerobic", "strength", "balance", "breathing", "mobility", "st
 
 
 DRAFT_FIELDS = ("source", "kind", "requested_on", "exercises", "reason", "reason_details", "ask_first",
-                "instructions", "crossed_out", "changes")
+                "instructions", "crossed_out", "changes", "main_condition")
 PLAN_FIELDS = ("given_on", "exercises", "instructions", "minutes_per_week")
 
 
@@ -188,17 +188,37 @@ def list_programme(db: Session, facts: dict, exercise_type: str | None = None) -
 
 
 
-def get_draft(context: dict) -> dict:
-    """The draft waiting for review, as the doctor sees it: exercises (dose and
-    why), "Why this draft" (reason), its rule lines (reason_details), "Ask before
-    approving" (ask_first), the patient instructions and what was crossed out."""
-    p = context.get("pending_plan")
-    if not p:
-        return {"draft": None, "note": "No draft is waiting for review."}
+NO_MAIN_SEVERE = "No main-condition plan: a doctor must write the plan (severe)."
+NO_MAIN = ("No main-condition plan: no main condition, or no allowed exercise our research links to it. "
+           "Only the balanced plan is waiting.")
+BOTH_DRAFTS = ("Two drafts are waiting side by side: the balanced plan and the main-condition plan. "
+               "The doctor approves one; approving it drops the other.")
+
+
+def _draft(p: dict) -> dict:
     out = {k: p[k] for k in DRAFT_FIELDS if p.get(k) not in (None, "", [])}
     if p.get("source") == "doctor":
         out["note"] = "No AI or rules draft: a doctor must write this plan (see reason)."
-    return {"draft": out}
+    return out
+
+
+def get_draft(context: dict) -> dict:
+    """The drafts waiting for review, as the doctor sees them (2026-12-23,
+    KNOWN_ISSUES #15: both): `balanced` and `main` (the main-condition plan),
+    each with its exercises (dose and why), "Why this draft" (reason), its rule
+    lines (reason_details), "Ask before approving" (ask_first), the patient
+    instructions and what was crossed out. A missing one is None, with a note why."""
+    balanced, main = context.get("pending_plan"), context.get("pending_main")
+    if not balanced and not main:
+        return {"balanced": None, "main": None, "note": "No draft is waiting for review."}
+    out = {"balanced": _draft(balanced) if balanced else None, "main": _draft(main) if main else None}
+    if balanced and main:
+        out["note"] = BOTH_DRAFTS
+    elif balanced:
+        out["note"] = NO_MAIN_SEVERE if balanced.get("source") == "doctor" else NO_MAIN
+    else:
+        out["note"] = "Only the main-condition plan is waiting; no balanced plan."
+    return out
 
 
 def get_plan(context: dict) -> dict:
@@ -305,9 +325,10 @@ def list_programme_tool(state: Annotated[dict, InjectedState], exercise_type: st
 
 @tool("get_draft")
 def get_draft_tool(state: Annotated[dict, InjectedState]) -> dict:
-    """The draft plan waiting for the doctor's review: exercises (dose and why), "Why this draft",
-    its rule lines, "Ask before approving", the patient instructions. Use it for questions about
-    the draft; explain it only from what it says."""
+    """The draft plans waiting for the doctor's review: the balanced plan and the main-condition
+    plan, each with its exercises (dose and why), "Why this draft", its rule lines, "Ask before
+    approving", the patient instructions. Use it for questions about the drafts; explain them
+    only from what they say."""
     return get_draft(state["context"])
 
 

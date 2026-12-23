@@ -166,3 +166,17 @@ def test_an_ai_severe_warning_comes_first_and_is_not_an_also_noted_concern(db):
     p = draft([BP_ABOVE], db, ai(GOOD), concerns=[warning])
     assert p.source == "ai" and p.reason.splitlines()[0] == warning
     assert "Also noted" not in p.reason
+
+
+def test_the_dose_line_names_several_walking_type_exercises():
+    """825ce295 (2026-12-23): "walking starts at 110 minutes" counted Marching on the Spot too."""
+    from agent.draft import why_this_draft
+    exercises = [{"activity_type": "walk", "name": "Walking", "unit": "min", "sets": 1, "amount": 15.0,
+                  "days_per_week": 5},
+                 {"activity_type": "march_in_place", "name": "Marching on the Spot", "unit": "min", "sets": 1,
+                  "amount": 7.0, "days_per_week": 5}]
+    text = why_this_draft(["none"], {}, [], [], [], None, set(), exercises, 28, [], None)
+    assert ("Dose: walking-type activity (Walking, Marching on the Spot) starts at 110 minutes a week, "
+            "building to about 150") in text
+    one = why_this_draft(["none"], {}, [], [], [], None, set(), exercises[:1], 28, [], None)
+    assert "Dose: walking starts at 75 minutes a week" in one

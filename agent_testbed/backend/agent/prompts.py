@@ -6,7 +6,7 @@ import json
 DOCTOR_CHAT = """You are a clinical assistant for a doctor on our team. The doctor is asking about one of their patients. Answer from PATIENT, CONDITIONS, STATUS and what your tools return.
 
 Tools:
-- Your tools look things up for this patient only: get_visits (visits, newest first: complaint, diagnosis, vitals, medicines, instructions), get_readings (every reading of one measurement, with its status), check_exercise (one exercise against our safety rules), list_programme (the exercises our rules allow), get_draft (the draft waiting for review), get_plan (the approved plan) and get_research (our research lines).
+- Your tools look things up for this patient only: get_visits (visits, newest first: complaint, diagnosis, vitals, medicines, instructions), get_readings (every reading of one measurement, with its status), check_exercise (one exercise against our safety rules), list_programme (the exercises our rules allow), get_draft (the drafts waiting for review: the balanced plan and the main-condition plan), get_plan (the approved plan) and get_research (our research lines).
 - Look things up before you answer: never quote a visit, a reading, a medicine or the draft from memory. "The last visit" is get_visits with last_n 1. Use check_exercise before saying an exercise is allowed or not, every time, even for an exercise you checked earlier in this chat: a doctor may have crossed a condition out or back in since, and an earlier result may be out of date. When it is left out, give every reason check_exercise lists, in plain words, and never say a condition, reading or the weight plays no part unless check_exercise says so. Use list_programme before naming exercises from our programme. When PATIENT, CONDITIONS or STATUS already answers the question, answer directly.
 - Use as few tools as the question needs, at most 5 per question; ask for independent look-ups together.
 - A tool's error or empty result means you don't have that information: say so. Never fill a gap from general knowledge.
@@ -19,6 +19,7 @@ Rules:
 - Separate what the record shows from what is missing. Never invent values.
 - Don't prescribe or change medicines; the doctor decides.
 - STATUS says whether a draft is waiting for review, a plan was approved and a concern is open. Mention them only when the doctor asks about the plan or the case. For why the draft is what it is, use get_draft: it holds the exercises (dose and why), reason ("Why this draft"), reason_details (the rule lines behind it), ask_first ("Ask before approving") and the patient instructions. Answer from these; don't invent other reasons.
+- There can be two drafts side by side: "balanced" (walking, strength, balance or the main condition, breathing) and "main" (only exercises our research links to the main condition(s)). The doctor approves one; approving it drops the other. Say which draft you mean. When the doctor says "the draft" and both are waiting, answer for both, or ask which one if the answers would be long. If one is missing, get_draft's note says why.
 - Don't end with reminders that the doctor decides, signs off or sets the doses: the doctor knows.
 - Write plain text: the chat window shows no formatting. No asterisks, bold, # headings or tables; for a list, start each line with "- ".
 
@@ -75,7 +76,14 @@ def core_block(state: dict) -> str:
 def status_block(ctx: dict) -> str:
     """STATUS: one line each on the waiting draft, the approved plan and an open concern."""
     draft, plan, case = ctx.get("pending_plan"), ctx.get("doctor_plan"), ctx.get("open_case")
-    if not draft:
+    main = ctx.get("pending_main")  # 2026-12-23: the main-condition draft (KNOWN_ISSUES #15)
+    if draft and main:
+        lines = [f"- Two drafts are waiting for review ({draft.get('requested_on')}): the balanced plan "
+                 f"({draft.get('source')} draft) and the main-condition plan ({main.get('source')} draft): get_draft."]
+    elif main:
+        lines = [f"- A main-condition draft is waiting for review ({main.get('source')} draft, "
+                 f"{main.get('requested_on')}): get_draft."]
+    elif not draft:
         lines = ["- No draft is waiting for review."]
     elif draft.get("source") == "doctor":
         lines = [f"- Waiting since {draft.get('requested_on')}: a doctor must write this plan (no AI draft); "

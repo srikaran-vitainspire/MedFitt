@@ -100,3 +100,20 @@ def test_main_condition_lines_lead_each_slot(db):
     # no main condition: the usefulness rank alone, as before
     legs = dict(plans.plan_slots(allowed, plans.plan_shape([], 50, 26.0)))["leg strength"]
     assert legs[0]["activity_type"] == "dead_bug"
+
+
+B3 = ["arthritis_hip", "arthritis_knee", "bp_controlled", "chronic_back_pain", "diabetes_controlled",
+      "hand_pain", "obesity", "shoulder_pain", "spondylosis"]
+B3_READINGS = {"bp": {"sys": 127.0, "dia": 84.0, "date": "2026-10-01", "count": 2, "from": "2026-09-28"}}
+
+
+def test_two_main_conditions_prefer_exercises_that_help_both(db):
+    """bd8b445c (2026-12-23, BP + diabetes main): Wall Pelvic Tilt (diabetes only,
+    rank 3) led the main place before Calf Raise (both, rank 4); the AI took it."""
+    main = ["bp_controlled", "diabetes_controlled"]
+    allowed, _ = plans.candidates(db, B3, 50, 30.8, B3_READINGS, card_codes=B3)
+    lines = {e["activity_type"]: set(main) & set(e["benefit_by_code"]) for e in allowed}
+    s = slots(db, B3, main, 50, 30.8, B3_READINGS)
+    assert "wall_pelvic_tilt" not in s[plans.MAIN_SLOT]
+    for name in ("leg strength", "upper-body strength", plans.MAIN_SLOT):
+        assert all(lines[k] == set(main) for k in s[name]), name

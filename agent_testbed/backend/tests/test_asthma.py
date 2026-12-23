@@ -125,6 +125,15 @@ def test_asthma_with_a_sign_is_not_controlled_and_severe(ref, ctx, why):
     assert any(why in line for line in asthma["evidence"]), asthma["evidence"]
 
 
+def test_the_stop_reason_names_what_decided_it(ref):
+    """2026-12-23 (A4 15f36e5b, G6 26fde3bc): the reason showed
+    'doctor recorded: "Asthma" (and N more)', hiding the SpO2 / breathlessness."""
+    ctx = context(history=["asthma"], visits=[visit("2026-10-01", diagnosis="Bronchial asthma", spo2=92)])
+    reason = next(r for r in assess(ctx, ref)["severe_reasons"] if r.startswith("Asthma"))
+    assert "needs a doctor: SpO2 92%" in reason, reason
+    assert "not under control: " not in reason and reason.endswith("more)"), reason
+
+
 def test_only_the_latest_spo2_counts(ref):
     ctx = context(history=["asthma"], visits=[visit("2026-10-20", spo2="96%"), visit("2026-08-01", spo2=93)])
     assert "asthma_controlled" in assess(ctx, ref)["codes"]

@@ -616,16 +616,27 @@ def _card_stops(context: dict, ref: Reference | None, codes: list[str], today: d
     return out
 
 
+CONTROL_PREFIX = "not under control: "
+# Their control note (the reading, the complaint, or "the AI's judgement") is
+# what made them "not under control"; thyroid's note is not, so it stays out.
+_DECIDED_BY_NOTE = {"high_bp", "diabetes", "asthma_uncontrolled"}
+
+
 def _refer_reason(g: dict) -> str:
     """The severe reason for a refer condition, with what in the record
     triggered it (TEST_RUN_2026-11-30 item 3: "Something else / not listed
     (other_unlisted) needs a doctor" didn't say it was the vertigo). The
-    first evidence line, "(and N more)" for the rest; no internal code."""
+    first evidence line, "(and N more)" for the rest; no internal code.
+    A "not under control: …" line, when there is one, goes first: it is what
+    decided it (2026-12-23, A4 15f36e5b and G6 26fde3bc showed
+    'doctor recorded: "Asthma" (and 4 more)', hiding the SpO2 / breathlessness)."""
     evidence = g.get("evidence") or []
     if not evidence:
         return f"{g['name']} needs a doctor"
     more = f" (and {len(evidence) - 1} more)" if len(evidence) > 1 else ""
-    return f"{g['name']} needs a doctor: {evidence[0]}{more}"
+    decided = g.get("_decided_by")
+    first = (decided.removeprefix(CONTROL_PREFIX) if decided else evidence[0])
+    return f"{g['name']} needs a doctor: {first}{more}"
 
 
 def finalize(context: dict, ref: Reference, rules: RuleResult, ai: dict | None,
@@ -685,12 +696,16 @@ def finalize(context: dict, ref: Reference, rules: RuleResult, ai: dict | None,
     for code, note in flag_notes:
         if code in grouped:
             grouped[code]["evidence"].append(note)
+            if code in _DECIDED_BY_NOTE:
+                grouped[code].setdefault("_decided_by", note)
     conditions = sorted(grouped.values(), key=lambda g: (g["bucket"] != "refer", g["code"]))
     for g in conditions:
         g["found_by"] = " + ".join(sorted(g["found_by"]))
         g.pop("_seen", None)
 
     reasons = [_refer_reason(g) for g in conditions if g["bucket"] == "refer"]
+    for g in conditions:
+        g.pop("_decided_by", None)
     reasons += [f"Critical vital: {f['code']} = {f['value']} on {f['date']}"
                 for f in context["vital_flags"] if f["severity"] == "CRITICAL"]
     reasons += [f"Recorded by a doctor as severe: {c['name']}" for c in context["conditions"]["doctor_recorded"]

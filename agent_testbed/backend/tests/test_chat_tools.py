@@ -151,12 +151,25 @@ def test_the_draft_without_ids_or_empty_fields():
     draft = {"id": "p1", "status": "pending", "source": "ai", "exercises": [{"name": "Walking"}],
              "reason": "Why this draft …", "ask_first": [], "review_note": None}
     assert tools.get_draft({"pending_plan": draft}) == {
-        "draft": {"source": "ai", "exercises": [{"name": "Walking"}], "reason": "Why this draft …"}}
+        "balanced": {"source": "ai", "exercises": [{"name": "Walking"}], "reason": "Why this draft …"},
+        "main": None, "note": tools.NO_MAIN}
 
 
 def test_a_doctor_must_write_draft_says_so():
     out = tools.get_draft({"pending_plan": {"source": "doctor", "reason": "A doctor must write this plan"}})
-    assert out["draft"]["note"].startswith("No AI or rules draft")
+    assert out["balanced"]["note"].startswith("No AI or rules draft")
+    assert out["main"] is None and out["note"] == tools.NO_MAIN_SEVERE
+
+
+def test_both_drafts_are_given():
+    # 2026-12-23 (KNOWN_ISSUES #15): the chat sees the main-condition draft too
+    main = {"id": "p2", "source": "rules", "exercises": [{"name": "Arm Curl"}],
+            "main_condition": {"codes": ["diabetes_controlled"], "by": "doctor recorded", "note": None}}
+    out = tools.get_draft({"pending_plan": {"source": "ai", "exercises": [{"name": "Walking"}]}, "pending_main": main})
+    assert out["balanced"]["exercises"] == [{"name": "Walking"}]
+    assert out["main"] == {"source": "rules", "exercises": [{"name": "Arm Curl"}],
+                           "main_condition": main["main_condition"]}
+    assert out["note"] == tools.BOTH_DRAFTS
 
 
 def test_research_for_one_exercise(db):
@@ -337,7 +350,7 @@ def test_looked_up_in_plain_words():
     messages = [HumanMessage("old"), AIMessage(content="", tool_calls=[{**calls[4], "id": "0"}]),
                 HumanMessage("now"), AIMessage(content="", tool_calls=calls)]
     assert nodes.looked_up(messages) == ["BP readings", "Glute Bridge check", "visits 2026-08-01 to 2026-09-30",
-                                         "the draft"]
+                                         "the drafts"]
 
 # ── Step 6: the prompt and the short core ───────────────────────────────────
 
@@ -369,6 +382,13 @@ def test_the_status_lines():
     assert lines[0].startswith("- Waiting since 2026-12-01: a doctor must write this plan")
     assert lines[1:] == ["- An approved plan, given on 2026-11-20: get_plan.",
                          "- An open concern (high, 2026-11-02): Chest pain"]
+
+
+def test_the_status_line_names_both_drafts():
+    ctx = full_context() | {"pending_main": {"source": "rules", "requested_on": "2026-12-02"}}
+    assert status_block(ctx).splitlines()[0] == (
+        "- Two drafts are waiting for review (2026-12-02): the balanced plan (ai draft) and the "
+        "main-condition plan (rules draft): get_draft.")
 
 
 def test_the_system_prompt_is_the_short_core():

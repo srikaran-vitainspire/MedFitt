@@ -53,6 +53,8 @@ def load_context(state: dict) -> dict:
         # The whole draft (exercises, "Why this draft", the ask list), so the chat can explain it
         # (2026-12-02); before, only its id and status.
         context["pending_plan"] = plan_store.proposal_dict(plan_store.pending_proposal(db, pid), full=True)
+        # 2026-12-23 (KNOWN_ISSUES #15): the main-condition draft too, waiting next to the balanced one
+        context["pending_main"] = plan_store.proposal_dict(plan_store.pending_proposal(db, pid, "main"), full=True)
         context["open_case"] = case_store.case_dict(case_store.open_case(db, pid))
         # Conditions a doctor crossed out (fix 17 F): the chat's exercises leave them out, like the
         # draft screen (2026-12-02). Read only: no auto-uncross row is written from the chat.
@@ -280,7 +282,7 @@ def _label(call: dict) -> str:
         return f"allowed {args['exercise_type']} exercises" if args.get("exercise_type") else "allowed exercises"
     if name == "get_research":
         return f"research on {args['exercise']}" if args.get("exercise") else "research"
-    return {"get_draft": "the draft", "get_plan": "the approved plan"}.get(name, name)
+    return {"get_draft": "the drafts", "get_plan": "the approved plan"}.get(name, name)
 
 
 def looked_up(messages: list) -> list[str]:
