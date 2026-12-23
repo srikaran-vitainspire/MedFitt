@@ -12,7 +12,7 @@ asthma_controlled|asthma_uncontrolled,How often is the reliever inhaler used? An
 bp_controlled|high_bp,Any home BP readings?,research/HYPERTENSION.md,,
 skin_fungal|skin_dermatitis,Is the skin broken or oozing anywhere?,research/SKIN.md,,
 hypothyroid|hyperthyroid,On thyroid treatment and taking it regularly?,research/THYROID.md,,
-chronic_back_pain|herniated_disk|degenerative_disc|spinal_stenosis|spondylosis,"Pain spreading below the knee, or an arm or leg that tingles or feels weak?",research/JOINT_AND_BACK_PAIN.md (red flags),yes,
+chronic_back_pain|herniated_disk|degenerative_disc|spinal_stenosis|spondylosis|neurological,"Pain spreading below the knee, or an arm or leg that tingles or feels weak?",research/JOINT_AND_BACK_PAIN.md (red flags),yes,
 osteoarthritis,"Which joints hurt? Is the morning stiffness longer than 30 minutes, or are several joints swollen?","research/OSTEOARTHRITIS.md (NICE, AAFP: long stiffness or several swollen joints may be inflammatory arthritis: a doctor decides)",,
 anaemia,"Breathless or heart racing on light effort, such as one flight of stairs? Any black stools, blood in the stool or very heavy periods?","research/ANAEMIA.md (2026-12-17): symptoms of poorly tolerated anaemia, and a bleeding cause",,
 shoulder_pain,"Did the shoulder pain start after a fall or injury, or can they not lift the arm at all? Any fever, or a hot, swollen shoulder? Left shoulder pain with breathlessness or sweating may be the heart: a doctor first.","research/SHOULDER_AND_HEEL.md (red flags: fracture or dislocation, infection, referred heart pain)",yes,
