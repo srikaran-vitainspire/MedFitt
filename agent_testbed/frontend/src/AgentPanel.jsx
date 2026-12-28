@@ -330,6 +330,7 @@ function Suggestion({ x, inPlan, busy, onApply, onDismiss, onAgain }) {
 // draft, the safety grid only warns, nothing is blocked.
 function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
   const [exercises, setExercises] = useState((start?.exercises || plan.exercises).map((e) => ({ ...e })));
+  const rm = useRemovals(setExercises);  // fix 24: Remove asks why (optional)
   const [instructions, setInstructions] = useState(plan.instructions);
   const [reviewer, setReviewer] = useState("");
   const [catalog, setCatalog] = useState([]);
@@ -355,12 +356,12 @@ function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
   }, [exercises, patientId]);
 
   const update = (i, field, value) => setExercises((xs) => xs.map((x, j) => (j === i ? { ...x, [field]: value } : x)));
-  const remove = (i) => setExercises((xs) => xs.filter((_, j) => j !== i));
   const [switching, setSwitching] = useState(null);  // fix 23: the activity_type whose smart switch is open
   const replace = (i, x) => { setExercises((xs) => xs.map((y, j) => (j === i ? x : y))); setSwitching(null); };
   function add(kind) {
     const e = catalog.find((c) => c.activity_type === kind);
     if (!e) return;
+    rm.back(kind);
     setExercises((xs) => [...xs, { activity_type: kind, name: e.name, unit: e.unit, sets: e.default_sets,
                                    amount: e.default_amount, notes: e.verdict === "modify" ? e.notes : "",
                                    days_per_week: e.days_per_week }]);
@@ -371,7 +372,7 @@ function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
     setError("");
     try {
       await api("POST", `/plans/${plan.id}/edit`, { reviewer_name: reviewer.trim() || null, instructions,
-                                                     exercises: exercises.map(payload) });
+                                                     exercises: exercises.map(payload), removed: rm.removed });
       onSaved();
     } catch (e) {
       setError(e.message);
@@ -404,7 +405,7 @@ function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
               <span>
                 <SwitchButton active={switching === e.activity_type}
                               onClick={() => setSwitching(switching === e.activity_type ? null : e.activity_type)} />
-                <button className="link danger small" onClick={() => remove(i)}>
+                <button className="link danger small" onClick={() => rm.setAsking(e)}>
                   Remove
                 </button>
               </span>
@@ -415,6 +416,7 @@ function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
                            onUse={(x) => replace(i, x)} onClose={() => setSwitching(null)} />
             )}
             {e.why && e.switched_from && <div className="small muted why">Why: {e.why}</div>}
+            <RemovalHint info={infoOf(e.activity_type)} />
             <DoseRow e={e} info={infoOf(e.activity_type)} update={(k, v) => update(i, k, v)} />
             <input className="small" value={e.notes || ""} placeholder="Note for the patient (optional)"
                    onChange={(ev) => update(i, "notes", ev.target.value)} />
@@ -425,6 +427,7 @@ function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
         ))}
         {exercises.length === 0 && <div className="small muted">No exercises.</div>}
       </div>
+      {rm.asking && <RemoveDialog e={rm.asking} onRemove={rm.confirm} onCancel={() => rm.setAsking(null)} />}
       <WeekPlan exercises={exercises} schedule={schedule} startIso={plan.given_on} />
       <div className="add-exercise">
         <select className="small" value="" onChange={(ev) => add(ev.target.value)} disabled={!unused.length}>
@@ -433,13 +436,14 @@ function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
             <option key={c.activity_type} value={c.activity_type}>
               {c.name}
               {c.verdict === "modify" && c.notes ? ` (${short(c.notes, 50)})` : ""}
+              {removalTag(c)}
             </option>
           ))}
           {otherToAdd.length > 0 && (
             <optgroup label="Other exercises (a warning if added)">
               {otherToAdd.map((c) => (
                 <option key={c.activity_type} value={c.activity_type}>
-                  {c.name} ({c.verdict})
+                  {c.name} ({c.verdict}){removalTag(c)}
                 </option>
               ))}
             </optgroup>
@@ -792,6 +796,7 @@ function PatientConditions({ patientId, assessment, conditions, crossVersion, on
 
 function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }) {
   const [exercises, setExercises] = useState(p.exercises);
+  const rm = useRemovals(setExercises);  // fix 24: Remove asks why (optional)
   const [instructions, setInstructions] = useState(p.instructions);
   const [catalog, setCatalog] = useState([]);
   const [warnings, setWarnings] = useState({});
@@ -820,12 +825,12 @@ function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }
   }, [exercises, p.conditions, patientId, crossVersion]);
 
   const update = (i, field, value) => setExercises((xs) => xs.map((x, j) => (j === i ? { ...x, [field]: value } : x)));
-  const remove = (i) => setExercises((xs) => xs.filter((_, j) => j !== i));
   const [switching, setSwitching] = useState(null);  // fix 23: the activity_type whose smart switch is open
   const replace = (i, x) => { setExercises((xs) => xs.map((y, j) => (j === i ? x : y))); setSwitching(null); };
   function add(kind) {
     const e = catalog.find((c) => c.activity_type === kind);
     if (!e) return;
+    rm.back(kind);
     const notes = e.verdict === "modify" ? e.notes : "";
     setExercises((xs) => [...xs, { activity_type: kind, name: e.name, unit: e.unit, sets: e.default_sets,
                                    amount: e.default_amount, notes, days_per_week: e.days_per_week }]);
@@ -891,6 +896,7 @@ function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }
           </div>
         )}
       </div>
+      <RemovedBefore catalog={catalog} />
       {p.changes.length > 0 && (
         <table className="small">
           <tbody>
@@ -915,7 +921,7 @@ function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }
               <span>
                 <SwitchButton active={switching === e.activity_type}
                               onClick={() => setSwitching(switching === e.activity_type ? null : e.activity_type)} />
-                <button className="link danger small" onClick={() => remove(i)}>
+                <button className="link danger small" onClick={() => rm.setAsking(e)}>
                   Remove
                 </button>
               </span>
@@ -925,6 +931,7 @@ function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }
               <SmartSwitch e={e} exercises={exercises} conditions={p.conditions} patientId={patientId} pipeline={p.pipeline}
                            onUse={(x) => replace(i, x)} onClose={() => setSwitching(null)} />
             )}
+            <RemovalHint info={verdictOf(e.activity_type)} />
             <DoseRow e={e} info={verdictOf(e.activity_type)} update={(k, v) => update(i, k, v)} />
             {/* Fix 17 E (2026-12-01): no "How hard" on the doctor's card; the patient still sees it. */}
             {e.why && <div className="small muted why">Why: {e.why}</div>}
@@ -937,6 +944,7 @@ function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }
         ))}
         {exercises.length === 0 && <div className="small muted">No exercises yet.</div>}
       </div>
+      {rm.asking && <RemoveDialog e={rm.asking} onRemove={rm.confirm} onCancel={() => rm.setAsking(null)} />}
       <WeekPlan exercises={exercises} schedule={schedule} />
 
       {/* Fix 17 (2026-12-01): the weekly walking line is gone; "Dose" in "Why this draft" says it.
@@ -951,13 +959,14 @@ function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }
             <option key={c.activity_type} value={c.activity_type}>
               {c.name}
               {c.verdict === "modify" && c.notes ? ` (${short(c.notes, 50)})` : ""}
+              {removalTag(c)}
             </option>
           ))}
           {otherToAdd.length > 0 && (
             <optgroup label="Other exercises (a warning if added)">
               {otherToAdd.map((c) => (
                 <option key={c.activity_type} value={c.activity_type}>
-                  {c.name} ({c.verdict})
+                  {c.name} ({c.verdict}){removalTag(c)}
                 </option>
               ))}
             </optgroup>
@@ -980,7 +989,8 @@ function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }
           Reject
         </button>
         <button className="primary btn-icon" disabled={!instructions.trim()}
-                onClick={() => act("approve", { instructions, exercises: exercises.map(payload), note: note || null })}>
+                onClick={() => act("approve", { instructions, exercises: exercises.map(payload), note: note || null,
+                                                 removed: rm.removed })}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"
                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M20 6 9 17l-5-5" />
@@ -995,6 +1005,94 @@ function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }
 const payload = (e) => ({ activity_type: e.activity_type, sets: e.sets, amount: e.amount, notes: e.notes || "",
                           ...(e.days_per_week ? { days_per_week: e.days_per_week } : {}),
                           ...(e.switch_id ? { switch_id: e.switch_id } : {}) });
+
+// Fix 24 (2026-12-28): Remove asks why (optional). The reasons are sent only when the doctor saves or
+// approves; a smart switch's "Use this" is not a removal. Adding the exercise back drops its reason.
+function useRemovals(setExercises) {
+  const [removed, setRemoved] = useState([]);  // [{activity_type, reason}]
+  const [asking, setAsking] = useState(null);  // the exercise whose "Why remove?" box is open
+  function confirm(reason) {
+    const kind = asking.activity_type;
+    setExercises((xs) => xs.filter((x) => x.activity_type !== kind));
+    setRemoved((rs) => [...rs.filter((r) => r.activity_type !== kind), { activity_type: kind, reason: reason.trim() }]);
+    setAsking(null);
+  }
+  const back = (kind) => setRemoved((rs) => rs.filter((r) => r.activity_type !== kind));
+  return { removed, asking, setAsking, confirm, back };
+}
+
+const REMOVE_REASONS = ["Pain or discomfort", "Can't get on the floor", "Too hard", "Patient doesn't want it",
+                        "Not needed"];
+
+function RemoveDialog({ e, onRemove, onCancel }) {
+  const [reason, setReason] = useState("");
+  useEffect(() => {
+    const onKey = (ev) => { if (ev.key === "Escape") onCancel(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+  return (
+    <div className="modal-backdrop" onClick={onCancel}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="remove-title"
+           onClick={(ev) => ev.stopPropagation()}>
+        <h3 id="remove-title">Why remove {e.name}?</h3>
+        <p className="small muted">
+          Optional. This patient's next drafts leave it out, and it helps us improve the exercises.
+        </p>
+        <div className="reason-chips">
+          {REMOVE_REASONS.map((r) => (
+            <button key={r} type="button" className={`reason-chip ${reason === r ? "on" : ""}`}
+                    onClick={() => setReason(reason === r ? "" : r)}>
+              {r}
+            </button>
+          ))}
+        </div>
+        <textarea rows={2} maxLength={500} value={reason} placeholder="Or write a reason (optional)"
+                  onChange={(ev) => setReason(ev.target.value)} autoFocus />
+        <div className="actions">
+          <button className="btn-danger" onClick={() => onRemove(reason)}>Remove</button>
+          <button className="link" onClick={onCancel}>Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// The picker: removed for this patient before, or often removed by doctors (3+, any patients).
+const removalTag = (c) =>
+  c.removed_here ? " · removed for this patient" : c.often_removed ? ` · ⚠ often removed (${c.often_removed.removals})` : "";
+
+// The draft card: what a doctor removed for this patient before, left out of this draft (own box, not in
+// "Why this draft"). From GET /exercises' removed_here, so it follows an exercise added back to the plan.
+function RemovedBefore({ catalog }) {
+  const items = catalog.filter((c) => c.removed_here);
+  if (!items.length) return null;
+  return (
+    <div className="small removed-before">
+      <strong>Removed for this patient before</strong> · left out of this draft
+      <ul>
+        {items.map((c) => (
+          <li key={c.activity_type}>
+            {c.name} <span className="muted">({c.removed_here.on})</span>
+            {c.removed_here.reason ? `: ${c.removed_here.reason}` : ""}
+          </li>
+        ))}
+      </ul>
+      <span className="muted">Add one back from "+ Add an exercise…" if you want it.</span>
+    </div>
+  );
+}
+
+function RemovalHint({ info }) {
+  if (!info?.often_removed && !info?.removed_here) return null;
+  const here = info.removed_here;
+  return (
+    <div className="small removal-hint">
+      {here && <>Removed for this patient on {here.on}{here.reason ? `: ${here.reason}` : ""}. </>}
+      {info.often_removed && <>⚠ Often removed by doctors ({info.often_removed.removals}): {info.often_removed.reasons}.</>}
+    </div>
+  );
+}
 
 // Fix 23 (2026-12-24): ⇄ Smart switch on an exercise. Rules list the allowed options, the AI picks the
 // first suggestion; "Show another" walks the rest by the rules. Nothing changes until the doctor saves.

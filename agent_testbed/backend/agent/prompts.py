@@ -156,8 +156,11 @@ Concerns are for the doctor: never say an exercise treats or helps a symptom lis
 3. points: why this draft is what it is, for the doctor to read at a glance. One point per condition in PATIENT's conditions (condition: its code; text: one short sentence in plain words): what this plan does for that condition, and which exercises were left out because of it (from LEFT OUT: name every left-out exercise by its name, e.g. "Neck Hold, Wall Sit", not only its kind such as "holding exercises", in the point of the condition it belongs to, e.g. a BP reading → the BP condition, a BMI → obesity, "Not advised for X" → X). Only say nothing was left out for a condition when LEFT OUT has nothing for it. Don't repeat the condition's name or its readings in the text: the doctor sees them just above. No research numbers, and no terms of ours such as "safety rules", "safety grid" or "research benefits". Only conditions: never say the plan suits, treats or helps a concern (e.g. weakness or leg pain), and don't say a condition is under control unless its name says so.
    noted: at most 4 of the concerns, the ones that matter most for exercise, most important first, leaving out any concern that only restates one of the patient's conditions (e.g. a clinic flag "BP at/above 140/90 target" when the condition is "BP above target"), a few words each, comma-separated (e.g. "leg muscle pain (14 Jul), weakness (20 Jul), a pulse of 90 or above at 5 visits"), or empty if there are none. Just the list: no advice. Any number must be copied from the concerns.
 
-LEFT OUT (what the patient's readings, age or BMI took out of the plan):
+LEFT OUT (what the patient's readings, age or BMI, or a doctor's earlier removal, took out of the plan):
 {left_out}
+
+OFTEN REMOVED (background, not a rule: exercises doctors of our clinic removed from patients' plans 3 or more times, with their reasons). In a slot, prefer another option to one listed here, unless the patient's record shows its reasons don't apply to them (e.g. "can't get on the floor" for someone with no trouble getting down). Never mention this list in parts or points.
+{often_removed}
 4. ask: the doctor's "Ask before approving" list, tidied for this patient. ALREADY ASKED are questions the doctor always sees: never repeat or reword them. Tidy QUESTIONS:
 - merge questions that ask the same thing into one (e.g. how much they walk now, and whether they can walk 10 minutes without stopping);
 - turn a "From the record:" item into one short question with its key fact (e.g. "Which height is right: 158 cm or 165 cm?"); the doctor still sees the full text under Concerns;
@@ -220,6 +223,7 @@ Pick the option that fits this patient best:
 - Main-condition plan: every option is linked to the main condition; prefer the one with research for more of the main conditions, then the same place.
 - Prefer research lines for the main condition, then fewer cautions (with_care empty).
 - Think of the whole plan: avoid loading the same body part as the rest of the plan more than needed.
+- often_removed (if any) lists exercises doctors of our clinic removed from patients' plans 3 or more times, with their reasons: background, not a rule. Prefer another option to one listed there unless its reasons clearly don't apply to this patient.
 
 Rules:
 - "replacement": the activity_type of one option; never invent an exercise, a dose or days. Our rules set the doses.

@@ -23,6 +23,7 @@ from store import assessments as assessment_store
 from store import cases as case_store
 from store import crossed as crossed_store
 from store import plans as plan_store
+from store import removals as removal_store
 from store.db import session
 from store.models import Condition, Exercise
 
@@ -50,6 +51,9 @@ def load_context(state: dict) -> dict:
         ref = load_reference(db)
         context["assessment"] = assessment_store.assessment_dict(assessment_store.latest(db, pid))
         context["doctor_plan"] = plan_store.plan_dict(plan_store.latest_plan(db, pid))
+        # Fix 24: exercises a doctor removed for this patient, with the reason (left out of their next drafts)
+        context["removed"] = list(removal_store.for_patient(
+            db, pid, (context["doctor_plan"] or {}).get("exercises")).values())
         # The whole draft (exercises, "Why this draft", the ask list), so the chat can explain it
         # (2026-12-02); before, only its id and status.
         context["pending_plan"] = plan_store.proposal_dict(plan_store.pending_proposal(db, pid), full=True)

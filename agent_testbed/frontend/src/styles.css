@@ -741,3 +741,26 @@ button.primary.small { min-height: 38px; padding: 0 14px; border-radius: 10px; }
 @media (prefers-reduced-motion: reduce) {
   .ai-switch-card, .ai-switch-card.thinking, .thinking .ai-orb, .thinking .ai-orb svg, .ai-skeleton span, .ai-thinking-text { animation: none; }
 }
+
+/* Fix 24 (2026-12-28): "Why remove?" pop-up, the removal mark, the developers' table */
+.modal-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(15, 23, 42, 0.45); }
+.modal { width: min(440px, 100%); padding: 20px; background: var(--card); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop); display: flex; flex-direction: column; gap: 10px; }
+.modal h3 { margin: 0; }
+.modal p { margin: 0; }
+.modal .actions { display: flex; gap: 12px; align-items: center; }
+.reason-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.reason-chip { padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: #fff;
+  color: var(--text); font-size: 13px; cursor: pointer; }
+.reason-chip:hover { border-color: var(--primary); }
+.reason-chip.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); font-weight: 600; }
+.removal-hint { color: var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 4px 8px; }
+.removals { max-width: 900px; margin: 16px auto 0; }
+.removal-report table { width: 100%; border-collapse: collapse; }
+.removal-report th, .removal-report td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.removal-report tr.marked td { background: var(--warn-soft); }
+.removed-before { margin: 8px 0; padding: 10px 14px; border: 1px solid #fcd34d; border-left: 4px solid var(--warn);
+  border-radius: 10px; background: var(--warn-soft); color: var(--text); }
+.removed-before strong { color: var(--warn); }
+.removed-before ul { margin: 6px 0; padding-left: 18px; }

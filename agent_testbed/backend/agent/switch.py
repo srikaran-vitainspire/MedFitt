@@ -44,6 +44,7 @@ from store import crossed as crossed_store
 from store import main_condition as main_store
 from store import plans as plan_store
 from store.models import Assessment, Exercise, ExerciseSwitch, PlanProposal
+from store import removals as removal_store
 
 log = logging.getLogger(__name__)
 
@@ -120,6 +121,10 @@ def suggest(db: Session, patient_id: str, activity_type: str, plan_types: list[s
     ex_codes = [c for c in crossed_store.active(codes, crossed) if c != "none"] or ["none"]
     age, bmi = (a.age, a.bmi) if a else (None, None)
     allowed, _ = plan_store.candidates(db, ex_codes, age, bmi, (a.readings or {}) if a else {}, card_codes=codes)
+    # Fix 24: never offer an exercise a doctor removed for this patient (unless it's back in their plan)
+    current_plan = plan_store.latest_plan(db, patient_id)
+    gone = removal_store.for_patient(db, patient_id, current_plan.exercises if current_plan else None)
+    allowed = [e for e in allowed if e["activity_type"] not in gone]
     main = main_store.choose(db, patient_id, assessment, ex_codes)["codes"]
     labels = plan_store.condition_labels(db, ex_codes)
 
@@ -174,6 +179,7 @@ def suggest(db: Session, patient_id: str, activity_type: str, plan_types: list[s
                      "place": PLACE_NAMES.get(place(o), place(o)), "same_place": place(o) == here,
                      "dose": _dose(o), "with_care": o["notes"] if o["verdict"] == "modify" else "",
                      "research": o["benefits"]} for o in options],
+        "often_removed": removal_store.for_ai(db),  # fix 24: background, not a rule
     }
     names = {e.activity_type: e.display_name for e in db.scalars(select(Exercise))}
     about["plan"] = [names.get(n, n) for n in about["plan"]]

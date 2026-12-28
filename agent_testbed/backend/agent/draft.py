@@ -42,6 +42,7 @@ from store import main_condition as main_store
 from store import plans as plan_store
 from store.db import session
 from store.models import PORTAL, AskQuestion, Condition, Exercise, PlanProposal
+from store import removals as removal_store
 
 log = logging.getLogger("agent.draft")
 
@@ -112,8 +113,9 @@ def _ask_ai(assessment: dict, patient: dict, allowed: list[dict], facts: dict | 
     asked = "\n".join(f"- {q}" for q in facts.get("keep", [])) or "(none)"
     tidy = "\n".join(f"{i}. {q}" for i, q in enumerate(facts.get("tidy", []), 1)) or "(none)"
     left_out = "\n".join(f"- {line}" for line in facts.get("left_out", [])) or "(nothing)"
+    often = "\n".join(f"- {line}" for line in facts.get("often_removed", [])) or "(none)"
     prompt = DRAFT.format(slots=lines, core=core_line, count=len(slots), asked=asked, questions=tidy,
-                          left_out=left_out)
+                          left_out=left_out, often_removed=often)
     about = patient_for_ai(assessment, patient)
     return ask_structured(prompt, "PATIENT\n" + json.dumps(about, ensure_ascii=False, default=str), AIDraft)
 
@@ -402,6 +404,11 @@ def build_draft(db: Session, patient_id: str, assessment: dict, patient: dict,
     readings = assessment.get("readings") or {}
     allowed, profile_rules, left_out = plan_store.candidates_detail(db, ex_codes, patient.get("age"), patient.get("bmi"),
                                                                     readings, card_codes=codes)
+    # Fix 24 (2026-12-28): exercises a doctor removed for this patient stay out until put back in their plan.
+    # Not a "Why this draft" line: the draft card shows them in their own box (GET /exercises, removed_here).
+    removed = removal_store.for_patient(db, patient_id, current.exercises if current else None)
+    if removed:
+        allowed = [e for e in allowed if e["activity_type"] not in removed]
     if not allowed:
         if pipeline != "balanced":
             return None
@@ -454,7 +461,7 @@ def build_draft(db: Session, patient_id: str, assessment: dict, patient: dict,
     try:
         # No condition advice for the AI: the code adds it (patient_instructions()).
         answer = ask_ai(assessment, {**patient, "crossed": crossed, "main": main["codes"]}, allowed,
-                        {**questions_for_ai(items), "left_out": [g["line"] for g in left_out], "shape": shape})
+                        {**questions_for_ai(items), "left_out": [g["line"] for g in left_out], "shape": shape, "often_removed": removal_store.for_ai(db)})
         exercises, problems = _from_ai(answer, allowed, known, ex_codes, labels, main["codes"], shape,
                                        patient.get("age"))
         problems += plan_store.violations(db, exercises, ex_codes, readings, codes) if not problems else []
@@ -470,7 +477,7 @@ def build_draft(db: Session, patient_id: str, assessment: dict, patient: dict,
 
     log.warning("AI draft not used for patient %s: %s", patient_id, "; ".join(problems))
     exercises, profile_rules = plan_store.starter_exercises(db, ex_codes, patient.get("age"), patient.get("bmi"),
-                                                            readings=readings, card_codes=codes, shape=shape)
+                                                            readings=readings, card_codes=codes, shape=shape, exclude=set(removed))
     exercises = _rules_whys(exercises, allowed, main["codes"], labels, shape, patient.get("age"))
     broken = plan_store.violations(db, exercises, ex_codes, readings, codes)
     if broken or not exercises:  # can't happen with a consistent grid; never save a broken draft

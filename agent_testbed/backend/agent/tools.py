@@ -218,6 +218,8 @@ def get_draft(context: dict) -> dict:
         out["note"] = NO_MAIN_SEVERE if balanced.get("source") == "doctor" else NO_MAIN
     else:
         out["note"] = "Only the main-condition plan is waiting; no balanced plan."
+    if context.get("removed"):  # fix 24
+        out["removed_by_doctor"] = context["removed"]
     return out
 
 
@@ -226,7 +228,10 @@ def get_plan(context: dict) -> dict:
     p = context.get("doctor_plan")
     if not p:
         return {"plan": None, "note": "No plan has been approved for this patient yet."}
-    return {"plan": {k: p[k] for k in PLAN_FIELDS if p.get(k) not in (None, "", [])}}
+    out = {"plan": {k: p[k] for k in PLAN_FIELDS if p.get(k) not in (None, "", [])}}
+    if context.get("removed"):  # fix 24: what a doctor took out of this patient's plans, and why
+        out["removed_by_doctor"] = context["removed"]
+    return out
 
 
 def get_research(db: Session, facts: dict, exercise: str | None = None) -> dict:
