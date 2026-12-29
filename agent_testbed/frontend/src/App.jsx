@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import AgentPanel from "./AgentPanel.jsx";
 import PatientPlan from "./PatientPlan.jsx";
+import RemovalReport from "./RemovalReport.jsx";
 
 // No login. Patient tab: pick a patient and see the plan their doctor
 // approved (patients don't chat with the agent). Doctor tab (the portal,
@@ -136,7 +137,14 @@ export default function App() {
           <ReviewQueue version={version} current={patientId} onOpen={setPatientId} />
           <div className="doctor-main">
             {!patientId ? (
-              <p className="muted center">Paste the full patient id (or pick a patient) to chat or generate a plan.</p>
+              <>
+                <p className="muted center">Paste the full patient id (or pick a patient) to chat or generate a plan.</p>
+                {/* Fix 24: for the developers, the exercises doctors removed and why */}
+                <details className="record removals">
+                  <summary>Exercises doctors removed</summary>
+                  <RemovalReport version={version} />
+                </details>
+              </>
             ) : (
               // The plan covers the page; the chat is a button fixed at the bottom right.
               <div className="doctor-page">

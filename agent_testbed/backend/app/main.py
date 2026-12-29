@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from agent import issue_advice
+from agent import issue_advice, switch
 from agent.conditions import load_reference
 from agent.draft import generate_plan
 from agent.main import AgentUnavailable, close_memory, open_memory, prune_memory, run_turn
@@ -39,6 +39,7 @@ from store import schedule as schedule_store
 from store.db import session
 from store.models import PORTAL, Assessment, Case, ExerciseIssue, Plan, PlanProposal
 from store.seed import init_store
+from store import removals as removal_store
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -392,6 +393,14 @@ def _crossed_for(db, patient_id: str | None) -> dict[str, dict]:
     return crossed_store.state(db, patient_id, assessment_store.assessment_dict(_assessment_of(db, patient_id)))
 
 
+@app.get("/exercise-removals")
+def exercise_removals():
+    """For us (fix 24): every exercise doctors removed, across all patients, with the
+    reasons; marked (MARK_AT or more) first, to change the exercise or add an alternative."""
+    with session() as db:
+        return {"mark_at": removal_store.MARK_AT, "exercises": removal_store.summary(db)}
+
+
 @app.get("/exercises")
 def exercises(conditions: str = "", patient_id: str | None = None):
     """All exercises for the doctor's picker, with what the safety grid says
@@ -401,7 +410,16 @@ def exercises(conditions: str = "", patient_id: str | None = None):
     codes = [c for c in conditions.split(",") if c.strip()]
     with session() as db:
         active = crossed_store.active(codes, _crossed_for(db, patient_id)) if codes else codes
-        return plan_store.exercise_catalog(db, active, _readings_for(db, patient_id), card_codes=codes)
+        out = plan_store.exercise_catalog(db, active, _readings_for(db, patient_id), card_codes=codes)
+        # Fix 24: the mark (3+ removals, any patients) and this patient's own removals
+        marks = {x["activity_type"]: x for x in removal_store.marked(db)}
+        current = plan_store.latest_plan(db, patient_id) if patient_id else None
+        mine = removal_store.for_patient(db, patient_id, current.exercises if current else None) if patient_id else {}
+        for e in out:
+            m = marks.get(e["activity_type"])
+            e["often_removed"] = {"removals": m["removals"], "reasons": removal_store.reasons_text(m)} if m else None
+            e["removed_here"] = mine.get(e["activity_type"])
+        return out
 
 
 @app.get("/patients/{patient_id}/conditions")
@@ -462,6 +480,7 @@ class ExerciseIn(BaseModel):
     amount: float = Field(gt=0, le=1000)
     notes: str = Field(default="", max_length=500)
     days_per_week: int | None = Field(default=None, ge=1, le=7)  # the weekly plan (fix 14); None: the exercise's default
+    switch_id: str | None = Field(default=None, max_length=36)  # fix 23: taken from a smart switch suggestion
 
 
 class CheckIn(BaseModel):
@@ -482,12 +501,18 @@ def check_plan(body: CheckIn):
                 "schedule": schedule_store.schedule_for(db, exercises)}
 
 
+class RemovedIn(BaseModel):
+    """An exercise the doctor took out with Remove, and the optional reason (fix 24)."""
+    activity_type: str = Field(min_length=1, max_length=64)
+    reason: str = Field(default="", max_length=500)
+
 class ReviewIn(BaseModel):
     # The portal: no login, so the doctor may type their name (optional, not checked).
     reviewer_name: str | None = Field(default=None, max_length=100)
     instructions: str | None = Field(default=None, max_length=4000)
     exercises: list[ExerciseIn] | None = None  # the doctor's edit; None keeps the draft's
     note: str | None = Field(default=None, max_length=1000)
+    removed: list[RemovedIn] = Field(default_factory=list, max_length=30)  # fix 24: Remove, with reasons
 
 
 def _name(body: ReviewIn) -> str | None:
@@ -517,8 +542,12 @@ def approve_proposal(proposal_id: str, body: ReviewIn):
                 exercises = plan_store.doctor_exercises(db, [e.model_dump() for e in body.exercises])
             except ValueError as exc:
                 raise HTTPException(422, str(exc))
+        before = list(p.exercises or [])
         plan = plan_store.approve(db, p, PORTAL, instructions, exercises, body.note,
                                   crossed_store.snapshot(_crossed_for(db, p.patient_id)), _name(body))
+        switch.mark_used(db, [e.switch_id for e in body.exercises or []], plan.id)
+        removal_store.log(db, p.patient_id, before, plan.exercises, [r.model_dump() for r in body.removed],
+                          pipeline=p.pipeline, proposal_id=p.id, reviewer_name=_name(body))  # fix 24
         return {"plan": plan_store.plan_dict(plan)}
 
 
@@ -536,6 +565,7 @@ class PlanEditIn(BaseModel):
     reviewer_name: str | None = Field(default=None, max_length=100)
     instructions: str = Field(min_length=1, max_length=4000)
     exercises: list[ExerciseIn]
+    removed: list[RemovedIn] = Field(default_factory=list, max_length=30)  # fix 24: Remove, with reasons
 
 
 @app.post("/plans/{plan_id}/edit")
@@ -556,8 +586,38 @@ def edit_plan(plan_id: str, body: PlanEditIn):
         except ValueError as exc:
             raise HTTPException(422, str(exc))
         name = " ".join((body.reviewer_name or "").split()) or None
-        plan_store.edit_plan(db, plan, instructions, exercises, PORTAL, name)
+        before = list(plan.exercises or [])  # edit_plan() changes plan.exercises in place
+        edit = plan_store.edit_plan(db, plan, instructions, exercises, PORTAL, name)
+        switched = switch.mark_used(db, [e.switch_id for e in body.exercises], plan.id)
+        if edit and switched:  # fix 23: say which added exercise was a smart switch, and for what
+            edit.changes = [{**c, "note": f"Smart switch for {switched[c['activity_type']]}"}
+                            if c["note"] == "Added" and c["activity_type"] in switched else c for c in edit.changes]
+        removal_store.log(db, plan.patient_id, before, exercises, [r.model_dump() for r in body.removed],
+                        pipeline=switch.plan_pipeline(db, plan.patient_id), plan_id=plan.id,
+                        reviewer_name=name)  # fix 24
         return {"plan": {**plan_store.plan_dict(plan), "last_edit": plan_store.last_edit(db, plan)}}
+
+
+class SwitchIn(BaseModel):
+    activity_type: str = Field(min_length=1, max_length=64)  # the exercise to switch out
+    exercises: list[str] = Field(default_factory=list, max_length=30)  # the activity_types in the editor now
+    conditions: list[str] = Field(default_factory=list, max_length=30)  # the draft's or plan's conditions
+    skip: list[str] = Field(default_factory=list, max_length=60)  # already suggested: "Show another"
+    removed: list[str] = Field(default_factory=list, max_length=30)  # removed in the editor, not saved yet (fix 24)
+    pipeline: Literal["balanced", "main"] | None = None  # the draft's; None: the current plan's draft's
+
+
+@app.post("/patients/{patient_id}/switch")
+def smart_switch(patient_id: str, body: SwitchIn):
+    """Fix 23: a better alternative for one exercise in the doctor's editor. Rules
+    list the options, the AI picks the first suggestion, "Show another" walks the
+    rest by the rules. Nothing changes until the doctor saves."""
+    with session() as db:
+        try:
+            return switch.suggest(db, patient_id, body.activity_type, body.exercises, body.conditions, body.skip,
+                                  pipeline=body.pipeline, removed=body.removed)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc))
 
 
 @app.post("/cases/{case_id}/close")

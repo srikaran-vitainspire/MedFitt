@@ -43,6 +43,7 @@ from store import crossed as crossed_store
 from store import main_condition as main_store
 from store import plans as plan_store
 from store.models import Assessment, Exercise, ExerciseIssue, Plan
+from store import removals as removal_store
 
 log = logging.getLogger(__name__)
 
@@ -146,6 +147,9 @@ def suggest(db: Session, issue: ExerciseIssue, plan: Plan,
     age, bmi = (a.age, a.bmi) if a else (None, None)
     readings = (a.readings or {}) if a else {}
     allowed, _ = plan_store.candidates(db, all_codes, age, bmi, readings, card_codes=codes + found)
+    # Fix 24: never offer an exercise a doctor removed for this patient (unless it's back in their plan)
+    gone = removal_store.for_patient(db, plan.patient_id, plan.exercises)
+    allowed = [e for e in allowed if e["activity_type"] not in gone]
     current = db.get(Exercise, issue.activity_type)
     still_allowed = any(e["activity_type"] == issue.activity_type for e in allowed)
     in_plan = {x["activity_type"] for x in plan.exercises}

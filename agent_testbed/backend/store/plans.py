@@ -440,10 +440,13 @@ def days_text(days: int | None) -> str:
 
 def starter_exercises(db: Session, codes: list[str], age: int | None, bmi: float | None,
                       readings: dict | None = None, card_codes: list[str] | None = None,
-                      shape: dict | None = None) -> tuple[list[dict], list[str]]:
+                      shape: dict | None = None, exclude: set[str] | frozenset = frozenset()
+                      ) -> tuple[list[dict], list[str]]:
     """The rule-built plan (no AI): the balanced plan of plan_slots(), each
-    slot's best fit; and a line per provisional profile rule that changed it."""
+    slot's best fit; and a line per provisional profile rule that changed it.
+    `exclude`: exercises a doctor removed for this patient (fix 24)."""
     allowed, rules = candidates(db, codes, age, bmi, readings, card_codes)
+    allowed = [e for e in allowed if e["activity_type"] not in exclude]
     return [plan_entry(e) for e in balanced_plan(allowed, shape=shape)], rules
 
 

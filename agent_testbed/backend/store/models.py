@@ -415,3 +415,40 @@ class PlanEdit(Base):
     by: Mapped[str] = mapped_column(String(36))  # PORTAL
     reviewer_name: Mapped[str | None] = mapped_column(String(100), nullable=True)  # typed, not checked
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ExerciseSwitch(Base):
+    """A smart switch suggestion (fix 23, 2026-12-24): the doctor clicked ⇄ on an
+    exercise and was offered `to_type` in its place. `used_in`: the plan it was
+    saved in (an approved draft or an edited plan); None: not used. agent.switch"""
+    __tablename__ = "exercise_switches"
+    __table_args__ = (Index("ix_exercise_switches_patient", "patient_id", "created_at"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    patient_id: Mapped[str] = mapped_column(String(36))
+    from_type: Mapped[str] = mapped_column(String(64))
+    to_type: Mapped[str] = mapped_column(String(64))
+    reason: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String(16))  # ai | rules
+    model: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    used_in: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+
+class ExerciseRemoval(Base):
+    """A doctor removed an exercise with Remove (fix 24, 2026-12-28), with an
+    optional reason. Written only when the doctor saves (approve a draft, or
+    save the current plan); a smart switch is not logged. activity_type has no
+    foreign key: the exercises table is rebuilt on every start. store.removals"""
+    __tablename__ = "exercise_removals"
+    __table_args__ = (Index("ix_exercise_removals_patient", "patient_id", "activity_type"),
+                      Index("ix_exercise_removals_activity", "activity_type", "created_at"))
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    patient_id: Mapped[str] = mapped_column(String(36))
+    activity_type: Mapped[str] = mapped_column(String(64))
+    reason: Mapped[str] = mapped_column(Text, default="")
+    pipeline: Mapped[str] = mapped_column(String(16), default="balanced")  # balanced | main
+    proposal_id: Mapped[str | None] = mapped_column(ForeignKey("plan_proposals.id"), nullable=True)
+    plan_id: Mapped[str | None] = mapped_column(ForeignKey("plans.id"), nullable=True)
+    reviewer_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

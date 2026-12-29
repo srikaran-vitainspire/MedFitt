@@ -23,8 +23,10 @@ from store import assessments as assessment_store
 from store import cases as case_store
 from store import crossed as crossed_store
 from store import plans as plan_store
+from store import removals as removal_store
 from store.db import session
 from store.models import Condition, Exercise
+from store import progress as progress_store
 
 log = logging.getLogger("agent")
 
@@ -50,11 +52,19 @@ def load_context(state: dict) -> dict:
         ref = load_reference(db)
         context["assessment"] = assessment_store.assessment_dict(assessment_store.latest(db, pid))
         context["doctor_plan"] = plan_store.plan_dict(plan_store.latest_plan(db, pid))
+        # Fix 24: exercises a doctor removed for this patient, with the reason (left out of their next drafts)
+        context["removed"] = list(removal_store.for_patient(
+            db, pid, (context["doctor_plan"] or {}).get("exercises")).values())
         # The whole draft (exercises, "Why this draft", the ask list), so the chat can explain it
         # (2026-12-02); before, only its id and status.
         context["pending_plan"] = plan_store.proposal_dict(plan_store.pending_proposal(db, pid), full=True)
         # 2026-12-23 (KNOWN_ISSUES #15): the main-condition draft too, waiting next to the balanced one
         context["pending_main"] = plan_store.proposal_dict(plan_store.pending_proposal(db, pid, "main"), full=True)
+        # Fix 25: the patient's ticks and reported problems, for get_progress and get_problems
+        plan = plan_store.latest_plan(db, pid)
+        context["progress"] = {**progress_store.history(db, plan, today),
+                               "last_edit": plan_store.last_edit(db, plan)} if plan else None
+        context["problems"] = progress_store.issues(db, pid)
         context["open_case"] = case_store.case_dict(case_store.open_case(db, pid))
         # Conditions a doctor crossed out (fix 17 F): the chat's exercises leave them out, like the
         # draft screen (2026-12-02). Read only: no auto-uncross row is written from the chat.
@@ -62,6 +72,7 @@ def load_context(state: dict) -> dict:
         codes, context["chat_conditions"], context["chat_exercises"], facts = programme(
             db, context, ref, rule_findings(context, ref, today), context["assessment"], today,
             with_doctor_names(crossed) if crossed else {})
+        facts["removed"] = context["removed"]
         context["conditions_changed"] = conditions_changed(db, state.get("crossed_seen"), crossed)
     # tool_calls: a new turn starts with none used (the checkpointer keeps the last turn's count).
     return {"context": context, "conditions": codes, "facts": facts, "tool_calls": 0,
@@ -282,7 +293,8 @@ def _label(call: dict) -> str:
         return f"allowed {args['exercise_type']} exercises" if args.get("exercise_type") else "allowed exercises"
     if name == "get_research":
         return f"research on {args['exercise']}" if args.get("exercise") else "research"
-    return {"get_draft": "the drafts", "get_plan": "the approved plan"}.get(name, name)
+    return {"get_draft": "the drafts", "get_plan": "the approved plan", "get_progress": "the patient's progress",
+            "get_problems": "reported problems"}.get(name, name)
 
 
 def looked_up(messages: list) -> list[str]:

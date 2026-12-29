@@ -123,6 +123,36 @@ def set_done(db: Session, plan: Plan, activity_type: str, day: date, today: date
     db.flush()
     return log
 
+HISTORY_WEEKS = 6  # plan-weeks history() goes back
+
+
+def history(db: Session, plan: Plan, today: date) -> dict:
+    """Fix 25: the ticks week by week since the plan was given (the last
+    HISTORY_WEEKS), newest week first, for the doctor chat. done_days: days
+    ticked (an extra day counts). due_days: scheduled days already past; today
+    counts only once it is ticked."""
+    start = plan.created_at.date()
+    today = max(today, start)
+    ticked = {(r.activity_type, r.day) for r in db.scalars(
+        select(ExerciseLog).where(ExerciseLog.plan_id == plan.id, ExerciseLog.done.is_(True)))}
+    timetable = schedule_for(db, plan.exercises)
+    this_week, _ = plan_week(start, today)
+    weeks = []
+    for n in range(this_week, max(0, this_week - HISTORY_WEEKS), -1):
+        days = [start + timedelta(days=(n - 1) * WEEK + i) for i in range(WEEK)]
+        rows = []
+        for x in plan.exercises:
+            kind = x["activity_type"]
+            done = [d for d in days if (kind, d.isoformat()) in ticked]
+            due = [d for day_no, d in enumerate(days, 1)
+                   if day_no in timetable.get(kind, []) and (d < today or d in done)]
+            rows.append({"exercise": x.get("name") or kind, "done_days": len(done), "due_days": len(due)})
+        weeks.append({"week": n, "from": days[0].isoformat(), "to": days[-1].isoformat(),
+                      "finished": days[-1] < today, "exercises": rows})
+    all_days = {day for _, day in ticked}
+    return {"plan_given_on": start.isoformat(), "today": today.isoformat(), "weeks": weeks,
+            "active_days": len(all_days), "last_tick": max(all_days, default=None)}
+
 
 # ── Problems the patient reports with an exercise (2026-12-09) ──────────────
 
