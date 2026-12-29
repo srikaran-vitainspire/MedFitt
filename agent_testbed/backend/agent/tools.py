@@ -241,6 +241,48 @@ def get_plan(context: dict) -> dict:
         out["removed_by_doctor"] = context["removed"]
     return out
 
+NO_TICKS = ("No exercise has been ticked. The patient may not be exercising, or may not be ticking: "
+            "not known which. Ask the patient.")
+MAX_PROBLEMS = 10  # reported problems the AI sees, newest first
+
+
+def get_progress(context: dict) -> dict:
+    """Fix 25: what the patient ticked on the approved plan, week by week, newest first."""
+    p = context.get("progress")
+    if not p:
+        return {"progress": None, "note": "No plan has been approved for this patient yet, so there is no progress."}
+    notes = [] if p["active_days"] else [NO_TICKS]
+    if p.get("last_edit"):
+        notes.append(f"The plan was edited on {p['last_edit']['on']}: earlier weeks are counted against today's "
+                     "exercises and days, so an exercise added later looks missed before that date.")
+    return {"progress": {k: v for k, v in p.items() if k != "last_edit"},
+            "note": " ".join(notes) or "Ticks are what the patient entered."}
+
+
+def get_problems(context: dict) -> dict:
+    """Fix 25: the problems the patient reported with an exercise, newest first,
+    each with its warning signs and the change suggested to the doctor."""
+    rows = context.get("problems") or []
+    if not rows:
+        return {"problems": [], "note": "The patient has reported no problem with an exercise."}
+    current = (context.get("doctor_plan") or {}).get("id")
+    out = []
+    for r in rows[:MAX_PROBLEMS]:
+        s = r.get("suggestion") or {}
+        item = {"day": r["day"], "exercise": r["exercise"], "patient_note": r["note"],
+                "state": f"resolved on {r['resolved_on']}" if r.get("resolved_on") else "open",
+                "from_current_plan": r["plan_id"] == current}
+        if r.get("warning"):
+            item["warning_signs"] = r["warning"]
+        if s:
+            item["suggested_change"] = {"action": s.get("action"), "reason": s.get("reason"),
+                                        "exercise": (s.get("exercise") or {}).get("name"),
+                                        "dismissed_by_doctor": bool(s.get("dismissed"))}
+        out.append(item)
+    open_count = sum(not r.get("resolved_on") for r in rows)
+    return {"problems": out, "note": f"{len(rows)} reported, {open_count} open."
+            + (f" Only the newest {MAX_PROBLEMS} are listed." if len(rows) > MAX_PROBLEMS else "")}
+
 
 def get_research(db: Session, facts: dict, exercise: str | None = None) -> dict:
     """Our research lines (data/exercise_benefits.csv) for the patient's conditions:
@@ -351,6 +393,21 @@ def get_plan_tool(state: Annotated[dict, InjectedState]) -> dict:
     return get_plan(state["context"])
 
 
+@tool("get_progress")
+def get_progress_tool(state: Annotated[dict, InjectedState]) -> dict:
+    """What the patient ticked as done on the approved plan, week by week, newest first:
+    for each exercise the days done and the days due so far. Use it for "is she doing her
+    exercises?" and "which one does he skip?"."""
+    return get_progress(state["context"])
+
+
+@tool("get_problems")
+def get_problems_tool(state: Annotated[dict, InjectedState]) -> dict:
+    """The problems the patient reported with an exercise, newest first: their own words, any
+    warning signs, open or resolved, and the change suggested to the doctor."""
+    return get_problems(state["context"])
+
+
 @tool("get_research", parse_docstring=True)
 def get_research_tool(state: Annotated[dict, InjectedState], exercise: str | None = None) -> dict:
     """Our research lines on what an exercise does for this patient's conditions.
@@ -365,4 +422,4 @@ def get_research_tool(state: Annotated[dict, InjectedState], exercise: str | Non
 
 
 TOOLS = [get_visits_tool, get_readings_tool, check_exercise_tool, list_programme_tool,
-         get_draft_tool, get_plan_tool, get_research_tool]
+         get_draft_tool, get_plan_tool, get_progress_tool, get_problems_tool, get_research_tool]

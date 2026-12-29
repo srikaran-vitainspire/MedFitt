@@ -603,6 +603,7 @@ class SwitchIn(BaseModel):
     exercises: list[str] = Field(default_factory=list, max_length=30)  # the activity_types in the editor now
     conditions: list[str] = Field(default_factory=list, max_length=30)  # the draft's or plan's conditions
     skip: list[str] = Field(default_factory=list, max_length=60)  # already suggested: "Show another"
+    removed: list[str] = Field(default_factory=list, max_length=30)  # removed in the editor, not saved yet (fix 24)
     pipeline: Literal["balanced", "main"] | None = None  # the draft's; None: the current plan's draft's
 
 
@@ -614,7 +615,7 @@ def smart_switch(patient_id: str, body: SwitchIn):
     with session() as db:
         try:
             return switch.suggest(db, patient_id, body.activity_type, body.exercises, body.conditions, body.skip,
-                                  pipeline=body.pipeline)
+                                  pipeline=body.pipeline, removed=body.removed)
         except ValueError as exc:
             raise HTTPException(422, str(exc))
 

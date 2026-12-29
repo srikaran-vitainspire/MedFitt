@@ -200,7 +200,7 @@ def graph_state():
 
 def test_every_tool_is_offered(ai_tools):
     assert set(ai_tools) == {"get_visits", "get_readings", "check_exercise", "list_programme",
-                             "get_draft", "get_plan", "get_research"}
+                             "get_draft", "get_plan", "get_progress", "get_problems", "get_research"}
 
 
 def test_the_ai_never_sees_or_passes_the_patient(ai_tools):
@@ -483,3 +483,41 @@ def test_the_exercise_tools_say_a_doctor_removed_it(db):
     assert out["allowed"] and out["removed_by_doctor"]["reason"] == "knee pain"
     assert tools.list_programme(db, p2(removed=removed))["removed_by_doctor"] == removed
     assert "removed_by_doctor" not in tools.check_exercise(db, p2(), "Walking")
+
+
+# ── Fix 25: progress and reported problems ──────────────────────────────────
+
+def progress_context(**more):
+    return {"plan_given_on": "2026-12-01", "today": "2026-12-09", "weeks": [], "active_days": 3,
+            "last_tick": "2026-12-08", "last_edit": None, **more}
+
+
+def problem(**more):
+    return {"id": "i1", "plan_id": "plan-1", "activity_type": "walk", "exercise": "Walking", "day": "2026-12-08",
+            "note": "knee pain", "resolved_on": None, "warning": [], "suggestion": None, **more}
+
+
+def test_progress_without_a_plan_or_without_ticks():
+    assert tools.get_progress({})["progress"] is None
+    assert tools.get_progress({"progress": progress_context(active_days=0)})["note"] == tools.NO_TICKS
+
+
+def test_progress_says_when_the_plan_was_edited():
+    out = tools.get_progress({"progress": progress_context(last_edit={"on": "2026-12-05", "by": None})})
+    assert "edited on 2026-12-05" in out["note"] and "last_edit" not in out["progress"]
+
+
+def test_problems_show_state_signs_and_suggestion():
+    ctx = {"doctor_plan": {"id": "plan-1"}, "problems": [
+        problem(warning=["Chest pain"], suggestion={"action": "pause", "reason": "Be seen first."}),
+        problem(plan_id="old", resolved_on="2026-12-07")]}
+    first, second = tools.get_problems(ctx)["problems"]
+    assert first["state"] == "open" and first["warning_signs"] == ["Chest pain"]
+    assert first["suggested_change"]["action"] == "pause" and first["from_current_plan"]
+    assert second["state"] == "resolved on 2026-12-07" and not second["from_current_plan"]
+    assert tools.get_problems({})["problems"] == []
+
+
+def test_status_names_open_problems():
+    text = status_block({"problems": [problem(warning=["Chest pain"]), problem(resolved_on="2026-12-07")]})
+    assert "Open problems the patient reported: 1 (1 with a warning sign): get_problems." in text

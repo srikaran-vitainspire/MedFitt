@@ -413,7 +413,7 @@ function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
             {e.switched_from && <p className="ai-switched small"><Sparkle size={12} /> Smart switch · was: {e.switched_from}</p>}
             {switching === e.activity_type && (
               <SmartSwitch e={e} exercises={exercises} conditions={conditions} patientId={patientId}
-                           onUse={(x) => replace(i, x)} onClose={() => setSwitching(null)} />
+                           removed={rm.removed} onUse={(x) => replace(i, x)} onClose={() => setSwitching(null)} />
             )}
             {e.why && e.switched_from && <div className="small muted why">Why: {e.why}</div>}
             <RemovalHint info={infoOf(e.activity_type)} />
@@ -929,7 +929,7 @@ function ReviewCard({ p, patientId, crossVersion, onChanged, secondary = false }
             {e.switched_from && <p className="ai-switched small"><Sparkle size={12} /> Smart switch · was: {e.switched_from}</p>}
             {switching === e.activity_type && (
               <SmartSwitch e={e} exercises={exercises} conditions={p.conditions} patientId={patientId} pipeline={p.pipeline}
-                           onUse={(x) => replace(i, x)} onClose={() => setSwitching(null)} />
+                           removed={rm.removed} onUse={(x) => replace(i, x)} onClose={() => setSwitching(null)} />
             )}
             <RemovalHint info={verdictOf(e.activity_type)} />
             <DoseRow e={e} info={verdictOf(e.activity_type)} update={(k, v) => update(i, k, v)} />
@@ -1121,7 +1121,7 @@ function Marked({ text, terms }) {
   return parts.map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
 }
 
-function SmartSwitch({ e, exercises, conditions, patientId, pipeline, onUse, onClose }) {
+function SmartSwitch({ e, exercises, conditions, patientId, pipeline, removed = [], onUse, onClose }) {
   const [s, setS] = useState(null);
   const [skip, setSkip] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -1142,6 +1142,7 @@ function SmartSwitch({ e, exercises, conditions, patientId, pipeline, onUse, onC
     try {
       const out = await api("POST", `/patients/${patientId}/switch`, {
         activity_type: e.activity_type, exercises: exercises.map((x) => x.activity_type), conditions, skip: next,
+        removed: removed.map((r) => r.activity_type),  // removed in this editor, not saved yet
         ...(pipeline ? { pipeline } : {}) });
       setSkip(next);
       setS(out);

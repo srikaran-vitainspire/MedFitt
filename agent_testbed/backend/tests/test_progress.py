@@ -209,3 +209,21 @@ def test_saving_an_unchanged_plan_records_nothing(db):
     plan = plan_given(db)
     assert plans.edit_plan(db, plan, plan.instructions, plan.exercises, "portal") is None
     assert plans.last_edit(db, plan) is None
+
+
+def test_history_week_by_week_newest_first(db):
+    """Fix 25: for the doctor chat. TODAY is week 2, Day 2; walk 5 days a week."""
+    plan = plan_given(db)
+    for day in (date(2026, 12, 3), date(2026, 12, 4), date(2026, 12, 8)):
+        progress.set_done(db, plan, "walk", day, TODAY, True)
+    out = progress.history(db, plan, TODAY)
+    assert [(w["week"], w["finished"]) for w in out["weeks"]] == [(2, False), (1, True)]
+    walk = [next(x for x in w["exercises"] if x["exercise"] == "Walking") for w in out["weeks"]]
+    assert walk[1]["done_days"] == 2 and walk[1]["due_days"] == 5
+    assert walk[0]["done_days"] == 1 and walk[0]["due_days"] <= 1  # today isn't due until it is ticked
+    assert out["active_days"] == 3 and out["last_tick"] == "2026-12-08"
+
+
+def test_history_keeps_the_last_weeks_only(db):
+    out = progress.history(db, plan_given(db, on=date(2026, 9, 1)), TODAY)
+    assert len(out["weeks"]) == progress.HISTORY_WEEKS and out["last_tick"] is None

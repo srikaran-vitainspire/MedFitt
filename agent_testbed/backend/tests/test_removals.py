@@ -104,3 +104,12 @@ def test_the_switch_skips_the_patients_removed_exercise_and_tells_the_ai(db):
     switch.suggest(db, "p1", "sit_to_stand", PLAN, ["bp_controlled"], [], ai)
     assert top not in [o["activity_type"] for o in seen["options"]]
     assert any(line.startswith("Glute Bridge") for line in seen["often_removed"])
+
+
+def test_the_switch_skips_an_exercise_removed_but_not_saved_yet(db):
+    """2026-12-29: Remove is logged only on save; until then the editor sends it."""
+    ask = lambda about: AISwitch(replacement=about["options"][0]["activity_type"], reason="Same job.")
+    top = switch.suggest(db, "p1", "sit_to_stand", PLAN, ["bp_controlled"], [], ask)["exercise"]["activity_type"]
+    out = switch.suggest(db, "p1", "sit_to_stand", PLAN, ["bp_controlled"], [], ask, removed=[top])
+    assert out["source"] == "ai" and out["exercise"]["activity_type"] != top
+    assert removals.for_patient(db, "p1") == {}

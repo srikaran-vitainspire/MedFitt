@@ -110,9 +110,10 @@ def _rules_reason(o: dict, current_name: str, here: str, main: list[str], labels
 
 def suggest(db: Session, patient_id: str, activity_type: str, plan_types: list[str], codes: list[str],
             skip: list[str] = (), ask_ai: Callable[[dict], AISwitch] | None = None,
-            pipeline: str | None = None) -> dict:
+            pipeline: str | None = None, removed: list[str] = ()) -> dict:
     """The suggestion for one exercise (saved in exercise_switches; returned with its id).
-    `pipeline`: "balanced" or "main" (the draft's); None: the current plan's draft's."""
+    `pipeline`: "balanced" or "main" (the draft's); None: the current plan's draft's.
+    `removed`: taken out in the editor but not saved yet, so not logged (fix 24): not offered either."""
     ask_ai = ask_ai or _ask_ai
     a = _assessment(db, patient_id)
     assessment = assessment_store.assessment_dict(a)
@@ -124,7 +125,7 @@ def suggest(db: Session, patient_id: str, activity_type: str, plan_types: list[s
     # Fix 24: never offer an exercise a doctor removed for this patient (unless it's back in their plan)
     current_plan = plan_store.latest_plan(db, patient_id)
     gone = removal_store.for_patient(db, patient_id, current_plan.exercises if current_plan else None)
-    allowed = [e for e in allowed if e["activity_type"] not in gone]
+    allowed = [e for e in allowed if e["activity_type"] not in set(gone) | set(removed)]
     main = main_store.choose(db, patient_id, assessment, ex_codes)["codes"]
     labels = plan_store.condition_labels(db, ex_codes)
 
