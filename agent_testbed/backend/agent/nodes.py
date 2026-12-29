@@ -66,6 +66,7 @@ def load_context(state: dict) -> dict:
         codes, context["chat_conditions"], context["chat_exercises"], facts = programme(
             db, context, ref, rule_findings(context, ref, today), context["assessment"], today,
             with_doctor_names(crossed) if crossed else {})
+        facts["removed"] = context["removed"]
         context["conditions_changed"] = conditions_changed(db, state.get("crossed_seen"), crossed)
     # tool_calls: a new turn starts with none used (the checkpointer keeps the last turn's count).
     return {"context": context, "conditions": codes, "facts": facts, "tool_calls": 0,

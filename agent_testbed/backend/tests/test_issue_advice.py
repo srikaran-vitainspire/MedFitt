@@ -8,7 +8,7 @@ import pytest
 from agent import issue_advice
 from agent.conditions import load_reference
 from agent.issue_advice import AIIssueAdvice
-from store import plans, progress
+from store import plans, progress, removals
 from store.models import Assessment, ConditionAlias, Exercise, PlanProposal, WarningComplaint
 from store.seed import _aliases, _from_csv, _rows
 
@@ -174,3 +174,20 @@ def test_a_failed_suggestion_keeps_the_problem(db, monkeypatch):
     issue_advice.run(db, issue.id)
     row = progress.issues(db, "p1")[0]
     assert row["suggestion_status"] == "failed" and row["note"] == "too hard"
+
+
+def test_an_exercise_a_doctor_removed_is_not_offered(db, ref):
+    """Fix 24: what a doctor removed for this patient is no replacement option."""
+    plan = setup(db, [WALK, SIT])
+    issue = report(db, plan, "sit_to_stand", "too hard for me")
+    seen = {}
+
+    def ai(about):
+        seen["options"] = [o["activity_type"] for o in about["options"]]
+        return AIIssueAdvice(action="pause", reason="Fine.", ask="Where is the pain?")
+
+    issue_advice.suggest(db, issue, plan, ai, ref)
+    top = seen["options"][0]
+    removals.log(db, "p1", [{"activity_type": top}], [], [{"activity_type": top, "reason": "knee pain"}])
+    issue_advice.suggest(db, issue, plan, ai, ref)
+    assert seen["options"] and top not in seen["options"]

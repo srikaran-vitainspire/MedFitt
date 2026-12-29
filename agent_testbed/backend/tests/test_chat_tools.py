@@ -474,3 +474,12 @@ def test_a_refused_forced_call_is_asked_again_without_it(monkeypatch):
     calls = _fake(monkeypatch, fail_forced=True)
     out = nodes.agent(_agent_state(changed="Since your last answer: tinea back in."))
     assert calls == [True, False] and out["messages"][0].content == "An answer."
+
+
+def test_the_exercise_tools_say_a_doctor_removed_it(db):
+    """Fix 24: the rules may allow it, but the chat must know a doctor took it out."""
+    removed = [{"activity_type": "walk", "name": "Walking", "reason": "knee pain", "on": "2026-12-28"}]
+    out = tools.check_exercise(db, p2(removed=removed), "Walking")
+    assert out["allowed"] and out["removed_by_doctor"]["reason"] == "knee pain"
+    assert tools.list_programme(db, p2(removed=removed))["removed_by_doctor"] == removed
+    assert "removed_by_doctor" not in tools.check_exercise(db, p2(), "Walking")

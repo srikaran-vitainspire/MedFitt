@@ -164,6 +164,12 @@ def check_exercise(db: Session, facts: dict, name: str) -> dict:
             why = [f"Safety grid: {c['verdict']}" + (f" ({c['notes']})" if c["notes"] else "")
                    + " for this patient's conditions."]
         out = {"exercise": ex.display_name, "allowed": False, "why": why}
+
+    removed = next((r for r in facts.get("removed") or [] if r["activity_type"] == ex.activity_type), None)
+    if removed:
+        out["removed_by_doctor"] = {"on": removed["on"], "reason": removed["reason"] or "no reason given",
+                                    "note": "Left out of this patient's drafts until a doctor puts it back. Say so."}
+
     if gone:
         out["crossed_out"] = gone
     return out
@@ -182,6 +188,8 @@ def list_programme(db: Session, facts: dict, exercise_type: str | None = None) -
     out = {"exercises": [{"name": e["name"], **_entry(e, by_type[e["activity_type"]])} for e in allowed
                          if not kind or by_type[e["activity_type"]].exercise_type == kind],
            "left_out": [g["line"] for g in groups]}
+    if facts.get("removed"):  # fix 24
+        out["removed_by_doctor"] = facts["removed"]
     if gone:
         out["crossed_out"] = gone
     return out
