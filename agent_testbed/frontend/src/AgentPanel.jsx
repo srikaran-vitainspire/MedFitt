@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
+import PlanReview from "./PlanReview.jsx";
 import WeekTable from "./WeekTable.jsx";
 
 // Doctor tab: the agent's own data for one patient (temporary database).
@@ -24,7 +25,36 @@ const READING_DAYS = [
   [365, "last year"],
 ];
 
-export default function AgentPanel({ patientId, version, onChanged }) {
+// Fix 25: the plan with a proposal (from the chat or a progress review) filled in, for the plan editor; { error } when the
+// plan has changed since (an old chat or review can be opened again).
+function proposalStart(plan, p) {
+  const changed = { error: `The plan has changed since this was proposed. ${p.from_review ? "Review progress again." : "Ask again in the chat."}` };
+  const by = p.from_review ? "Proposed in the review" : "Proposed in the chat";
+  if (!plan || plan.id !== p.plan_id) return changed;
+  const old = plan.exercises.find((e) => e.activity_type === p.activity_type);
+  const isNew = p.exercise && !plan.exercises.some((e) => e.activity_type === p.exercise.activity_type);
+  if (p.action === "add") {
+    if (!isNew) return changed;
+    return { exercises: [...plan.exercises, p.exercise], changed: p.exercise.activity_type,
+             note: `${by}: ${p.exercise.name} added.` };
+  }
+  if (!old || old.sets !== p.from.sets || old.amount !== p.from.amount) return changed;
+  if (p.action === "remove") {
+    // Opens "Why remove?", so the removal is the doctor's own and is logged (fix 24).
+    return { exercises: plan.exercises, remove: old, note: `${by}: remove ${old.name}.` };
+  }
+  if (p.action === "replace" && !isNew) return changed;
+  const was = `${old.sets} × ${old.amount} ${old.unit || ""}`.trim();
+  return {
+    exercises: plan.exercises.map((e) => (e === old ? p.exercise : e)),
+    changed: p.exercise.activity_type,
+    was: p.action === "replace" ? `${old.name}, ${was}` : was,
+    note: p.action === "replace" ? `${by}: ${old.name} replaced with ${p.exercise.name}.`
+                                 : `${by}: ${old.name} at an easier dose.`,
+  };
+}
+
+export default function AgentPanel({ patientId, version, onChanged, proposal, onProposalTaken }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,6 +64,28 @@ export default function AgentPanel({ patientId, version, onChanged }) {
   const [editStart, setEditStart] = useState(null);
   // 2026-12-22: a cross-out or main-condition change in the shared box refreshes both drafts' warnings.
   const [crossVersion, setCrossVersion] = useState(0);
+  // Fix 25, step 2: a chat proposal opens the editor again, filled in (editKey: a fresh editor).
+  const [editKey, setEditKey] = useState(0);
+  const [proposalError, setProposalError] = useState("");
+  const planRef = useRef(null);
+
+  useEffect(() => {
+    if (!proposal || !data) return;
+    onProposalTaken();
+    openProposal(proposal);
+  }, [proposal, data]);
+
+  // A proposal from the chat or a review, in the plan editor.
+  function openProposal(proposal) {
+    planRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const start = proposalStart(data.plan, proposal);
+    setProposalError(start.error || "");
+    if (start.error) return;
+    if (editing && !window.confirm("The plan editor is already open. Replace its unsaved changes with this proposal?")) return;
+    setEditStart(start);
+    setEditKey((k) => k + 1);
+    setEditing(true);
+  }
 
   useEffect(() => {
     setError("");
@@ -111,7 +163,7 @@ export default function AgentPanel({ patientId, version, onChanged }) {
         </div>
         </>
       )}
-      <div className="card current-plan">
+      <div className="card current-plan" ref={planRef}>
         <div className="row-between current-head">
           <h2>Current plan</h2>
           {plan && !editing && (
@@ -125,8 +177,9 @@ export default function AgentPanel({ patientId, version, onChanged }) {
             </button>
           )}
         </div>
+        {proposalError && <p className="error small">{proposalError}</p>}
         {plan && editing ? (
-          <PlanEditor plan={plan} patientId={patientId} start={editStart} onCancel={() => setEditing(false)}
+          <PlanEditor key={editKey} plan={plan} patientId={patientId} start={editStart} onCancel={() => setEditing(false)}
                       onSaved={() => { setEditing(false); onChanged(); }} />
         ) : plan ? (
           <>
@@ -155,6 +208,8 @@ export default function AgentPanel({ patientId, version, onChanged }) {
         )}
         <PlanIssues patientId={patientId} plan={plan} version={version} onChanged={onChanged}
                     onApply={(start) => { setEditStart(start); setEditing(true); }} />
+        {plan && <PlanReview patientId={patientId} plan={plan} version={version} onChanged={onChanged}
+                             onApply={openProposal} />}
       </div>
     </>
   );
@@ -330,7 +385,7 @@ function Suggestion({ x, inPlan, busy, onApply, onDismiss, onAgain }) {
 // draft, the safety grid only warns, nothing is blocked.
 function PlanEditor({ plan, patientId, start, onCancel, onSaved }) {
   const [exercises, setExercises] = useState((start?.exercises || plan.exercises).map((e) => ({ ...e })));
-  const rm = useRemovals(setExercises);  // fix 24: Remove asks why (optional)
+  const rm = useRemovals(setExercises, start?.remove);  // fix 24: Remove asks why (optional)
   const [instructions, setInstructions] = useState(plan.instructions);
   const [reviewer, setReviewer] = useState("");
   const [catalog, setCatalog] = useState([]);
@@ -1008,9 +1063,9 @@ const payload = (e) => ({ activity_type: e.activity_type, sets: e.sets, amount: 
 
 // Fix 24 (2026-12-28): Remove asks why (optional). The reasons are sent only when the doctor saves or
 // approves; a smart switch's "Use this" is not a removal. Adding the exercise back drops its reason.
-function useRemovals(setExercises) {
+function useRemovals(setExercises, first = null) {  // first: open the box for it at once (a chat proposal)
   const [removed, setRemoved] = useState([]);  // [{activity_type, reason}]
-  const [asking, setAsking] = useState(null);  // the exercise whose "Why remove?" box is open
+  const [asking, setAsking] = useState(first);  // the exercise whose "Why remove?" box is open
   function confirm(reason) {
     const kind = asking.activity_type;
     setExercises((xs) => xs.filter((x) => x.activity_type !== kind));

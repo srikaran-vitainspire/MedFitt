@@ -200,7 +200,7 @@ def graph_state():
 
 def test_every_tool_is_offered(ai_tools):
     assert set(ai_tools) == {"get_visits", "get_readings", "check_exercise", "list_programme",
-                             "get_draft", "get_plan", "get_progress", "get_problems", "get_research"}
+                             "get_draft", "get_plan", "get_progress", "get_problems", "get_research", "propose_change"}
 
 
 def test_the_ai_never_sees_or_passes_the_patient(ai_tools):
@@ -514,7 +514,7 @@ def test_problems_show_state_signs_and_suggestion():
     first, second = tools.get_problems(ctx)["problems"]
     assert first["state"] == "open" and first["warning_signs"] == ["Chest pain"]
     assert first["suggested_change"]["action"] == "pause" and first["from_current_plan"]
-    assert second["state"] == "resolved on 2026-12-07" and not second["from_current_plan"]
+    assert second["state"] == "marked resolved by the doctor on 2026-12-07" and not second["from_current_plan"]
     assert tools.get_problems({})["problems"] == []
 
 

@@ -110,8 +110,9 @@ def run_turn(patient_id: str, message: str, thread: str | None = None) -> dict:
             thread = chat_store.current(db, patient_id)
     state = graph.invoke({"messages": [HumanMessage(content=message)], "patient_id": patient_id},
                          {"configurable": {"thread_id": thread}})
+    decision = {"conditions": state.get("conditions", []), "looked_up": nodes.looked_up(state["messages"]),
+                "proposal": nodes.proposal(state["messages"])}  # fix 25, step 2
     reply = state["messages"][-1].content
-    decision = {"conditions": state.get("conditions", []), "looked_up": nodes.looked_up(state["messages"])}
     saved = save_turn(thread, patient_id, message, reply, decision)
     prune_memory([thread])  # bug #4: keep only this chat's latest copy
     return {"reply": reply, "thread_id": thread, "saved": saved, **decision}

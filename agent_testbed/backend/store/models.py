@@ -452,3 +452,23 @@ class ExerciseRemoval(Base):
     plan_id: Mapped[str | None] = mapped_column(ForeignKey("plans.id"), nullable=True)
     reviewer_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class PlanReview(Base):
+    """A progress review of an approved plan (fix 25, step 3): the doctor
+    clicked "Review progress". Kept as it was made; the plan itself changes
+    only when the doctor saves a proposal. agent.review, store.reviews"""
+    __tablename__ = "plan_reviews"
+    __table_args__ = (Index("ix_plan_reviews_patient", "patient_id", "created_at"),
+                      Index("ix_plan_reviews_plan", "plan_id", "created_at"))
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    patient_id: Mapped[str] = mapped_column(String(36))
+    plan_id: Mapped[str] = mapped_column(ForeignKey("plans.id"))
+    alerts: Mapped[list] = mapped_column(JSON, default=list)  # from code: open warning signs, what is new in the record
+    going_well: Mapped[list] = mapped_column(JSON, default=list)
+    not_going_well: Mapped[list] = mapped_column(JSON, default=list)
+    not_known: Mapped[list] = mapped_column(JSON, default=list)
+    proposals: Mapped[list] = mapped_column(JSON, default=list)  # checked changes (agent.propose), at most 3
+    looked_up: Mapped[list] = mapped_column(JSON, default=list)
+    model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

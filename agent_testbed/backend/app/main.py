@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from agent import issue_advice, switch
+from agent import issue_advice, review, switch
 from agent.conditions import load_reference
 from agent.draft import generate_plan
 from agent.main import AgentUnavailable, close_memory, open_memory, prune_memory, run_turn
@@ -40,6 +40,7 @@ from store.db import session
 from store.models import PORTAL, Assessment, Case, ExerciseIssue, Plan, PlanProposal
 from store.seed import init_store
 from store import removals as removal_store
+from store import reviews as review_store
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -360,6 +361,37 @@ def review_queue():
     no call to the patient service for each patient in the queue."""
     with session() as db:
         return plan_store.review_queue(db)
+
+
+@app.get("/reviews-due")
+def reviews_due():
+    """Fix 25, step 3: patients whose approved plan is due for a progress review
+    (28 days after it was given or last reviewed), longest waiting first."""
+    with session() as db:
+        return review_store.due(db, date.today())
+
+
+@app.get("/patients/{patient_id}/reviews")
+def plan_reviews(patient_id: str):
+    """The patient's saved progress reviews, newest first, and when the next is due."""
+    with session() as db:
+        return review_store.for_patient(db, patient_id, date.today())
+
+
+@app.post("/patients/{patient_id}/reviews", status_code=201)
+def review_progress(patient_id: str):
+    """The doctor's "Review progress" (fix 25, step 3): the AI looks at ticks,
+    problems and new visits and proposes 0 to 3 checked changes. Saved; the
+    plan itself doesn't change. Same answer as the GET."""
+    try:
+        review.run(patient_id)
+    except AgentUnavailable as exc:
+        raise HTTPException(503, str(exc))
+    except (OutsideAges, review.NoPlan) as exc:
+        raise HTTPException(422, str(exc))
+    except ValueError as exc:  # unknown patient
+        raise HTTPException(404, str(exc))
+    return plan_reviews(patient_id)
 
 
 @app.get("/review-summary")
