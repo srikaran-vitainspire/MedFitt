@@ -1,6 +1,7 @@
 """One function per graph node. Each returns only the state fields it changes."""
 from __future__ import annotations
 
+import json
 import logging
 import re
 from collections import defaultdict
@@ -11,17 +12,19 @@ from langgraph.graph import END
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from agent import switch
 from agent import tools as chat_tools
 from agent.conditions import Reference, RuleResult, load_reference, rule_findings
 from agent.draft import with_doctor_names
 from agent.llm import ask_with_tools  # ask: only the old chat() used it (step 8)
-from agent.prompts import DOCTOR_CHAT, core_block, status_block  # record_block: unused (step 8)
+from agent.prompts import DOCTOR_CHAT, SINCE_ASSESSMENT, core_block, status_block  # record_block: unused (step 8)
 from agent.routing import finalize
 from app.clinic import NOT_FOUND
 from app.source import clinic
 from store import assessments as assessment_store
 from store import cases as case_store
 from store import crossed as crossed_store
+from store import main_condition as main_store
 from store import plans as plan_store
 from store import removals as removal_store
 from store.db import session
@@ -73,10 +76,64 @@ def load_context(state: dict) -> dict:
             db, context, ref, rule_findings(context, ref, today), context["assessment"], today,
             with_doctor_names(crossed) if crossed else {})
         facts["removed"] = context["removed"]
+        # Fix 25, step 2: for propose_change, as the smart switch: the main condition(s) and the plan's kind
+        facts["main"] = main_store.choose(db, pid, context["assessment"], crossed_store.active(codes, crossed))["codes"]
+        facts["pipeline"] = switch.plan_pipeline(db, pid)
+        # 2026-12-30: the tools check against today's record too, not only the saved assessment
+        context["since_assessment"] = refresh(db, context, facts, ref, today)
         context["conditions_changed"] = conditions_changed(db, state.get("crossed_seen"), crossed)
     # tool_calls: a new turn starts with none used (the checkpointer keeps the last turn's count).
-    return {"context": context, "conditions": codes, "facts": facts, "tool_calls": 0,
+    return {"context": context, "conditions": facts["codes"], "facts": facts, "tool_calls": 0,
             "crossed_seen": sorted(crossed)}
+
+
+# (stricter, milder): the milder one found again is nothing new when the assessment has the stricter
+_STRICTER = (("high_bp", "bp_controlled"), ("diabetes", "diabetes_controlled"),
+             ("asthma_uncontrolled", "asthma_controlled"))
+
+
+def refresh(db: Session, context: dict, facts: dict, ref: Reference, today: date) -> list[str]:
+    """2026-12-30 (fix 25): the saved assessment can be weeks old, so run the
+    rules again on today's record and add what they find to `facts`, which the
+    tools check against. Nothing the assessment found is dropped: the stricter
+    of the two applies. Returns what is new, in plain words, for the chat and
+    the progress review; [] without an assessment (facts are today's already)."""
+    assessment = context.get("assessment")
+    if not assessment:
+        return []
+    codes, _, _, now = programme(db, context, ref, rule_findings(context, ref, today), None, today,
+                                 facts.get("crossed"))
+    known = {*facts["codes"], "none", *(mild for strict, mild in _STRICTER if strict in facts["codes"])}
+    new = [c for c in codes if c not in known]
+    severe = [r for r in now["doctor_writes"] if r not in (facts.get("doctor_writes") or [])]
+    before = _not_advised(db, context, facts)
+    facts["codes"] = [c for c in [*facts["codes"], *new] if c != "none"] or ["none"]
+    facts["readings"] = {**(facts.get("readings") or {}), **{k: v for k, v in now["readings"].items() if v}}
+    facts["doctor_writes"] = [*(facts.get("doctor_writes") or []), *severe]
+    lines = []
+    if new:
+        names = {c.code: c.display_name for c in db.scalars(select(Condition).where(Condition.code.in_(new)))}
+        lines.append(f"In the record now, but not in the last assessment ({assessment['assessed_on'][:10]}): "
+                     f"{', '.join(names.get(c, c) for c in new)}. Consider generating new plans.")
+    if severe:
+        lines.append(f"On today's record, a doctor must write this patient's plan: {'; '.join(severe)}")
+    for why, names in _not_advised(db, context, facts).items():
+        if why not in before:  # the doctor already saw the others when approving
+            lines.append(f"In the plan, but not advised on today's record: {', '.join(names)}. {why}")
+    return lines
+
+
+def _not_advised(db: Session, context: dict, facts: dict) -> dict[str, list[str]]:
+    """The current plan against the rules, as in the plan editor: {why: [exercise names]}."""
+    plan = (context.get("doctor_plan") or {}).get("exercises") or []
+    active = [c for c in facts["codes"] if c not in (facts.get("crossed") or {})]
+    warned = plan_store.doctor_warnings(db, plan, active, facts.get("readings") or {}, card_codes=facts["codes"])
+    out: dict[str, list[str]] = {}
+    for x in plan:
+        for w in warned.get(x["activity_type"], []):
+            if w.startswith(("Not advised: ", "Marked avoid ")):
+                out.setdefault(w.removeprefix("Not advised: "), []).append(x.get("name") or x["activity_type"])
+    return out
 
 
 def conditions_changed(db: Session, seen: list[str] | None, crossed: dict) -> str:
@@ -200,7 +257,9 @@ def _system(state: dict) -> str:
     STATUS and the short PATIENT core. The rest comes from the tools."""
     ctx = state["context"]
     changed = f"\n\nCHANGED\n{ctx['conditions_changed']}" if ctx.get("conditions_changed") else ""
-    return (f"{DOCTOR_CHAT}\n\nCONDITIONS\n{ctx.get('chat_conditions') or 'none'}"
+    since = "\n".join(f"- {line}" for line in ctx.get("since_assessment") or [])
+    since = f"\n\nNEW_SINCE_ASSESSMENT\n{SINCE_ASSESSMENT}\n{since}" if since else ""
+    return (f"{DOCTOR_CHAT}\n\nCONDITIONS\n{ctx.get('chat_conditions') or 'none'}{since}"
             f"\n\nSTATUS\n{status_block(ctx)}\n\nPATIENT\n{core_block(state)}{changed}")
 
 
@@ -294,7 +353,23 @@ def _label(call: dict) -> str:
     if name == "get_research":
         return f"research on {args['exercise']}" if args.get("exercise") else "research"
     return {"get_draft": "the drafts", "get_plan": "the approved plan", "get_progress": "the patient's progress",
-            "get_problems": "reported problems"}.get(name, name)
+            "get_problems": "reported problems",
+            "propose_change": "safety check of the change"}.get(name, name)
+
+
+def proposal(messages: list) -> dict | None:
+    """Fix 25, step 2: this turn's checked proposal (the last one), for the button under the
+    answer. Read from the tool's own result, never from the AI's text."""
+    start = max((i for i, m in enumerate(messages) if isinstance(m, HumanMessage)), default=0)
+    for m in reversed(messages[start:]):
+        if isinstance(m, ToolMessage) and m.name == "propose_change":
+            try:
+                found = json.loads(m.content).get("proposal")
+            except (TypeError, ValueError, AttributeError):
+                continue
+            if found:
+                return found
+    return None
 
 
 def looked_up(messages: list) -> list[str]:

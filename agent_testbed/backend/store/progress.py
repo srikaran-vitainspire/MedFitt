@@ -20,7 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from store.models import ExerciseIssue, ExerciseLog, Plan
+from store.models import ExerciseIssue, ExerciseLog, Plan, PlanEdit
 from store.schedule import WEEK, schedule_for
 
 WINDOW_DAYS = 7  # the days the patient can tick: today and the 6 before
@@ -152,6 +152,20 @@ def history(db: Session, plan: Plan, today: date) -> dict:
     all_days = {day for _, day in ticked}
     return {"plan_given_on": start.isoformat(), "today": today.isoformat(), "weeks": weeks,
             "active_days": len(all_days), "last_tick": max(all_days, default=None)}
+
+
+def plan_changes(db: Session, plan: Plan) -> dict:
+    """Fix 25, step 3: from the plan's edits, {"added": {name: day}, "taken_out": {name: day}}:
+    today's exercises that came in later, and those no longer in the plan."""
+    now = {x["activity_type"]: x.get("name") or x["activity_type"] for x in plan.exercises}
+    added, taken_out = {}, {}
+    for e in db.scalars(select(PlanEdit).where(PlanEdit.plan_id == plan.id).order_by(PlanEdit.created_at)):
+        day = e.created_at.date().isoformat()
+        was = {x["activity_type"]: x.get("name") or x["activity_type"] for x in e.before.get("exercises") or []}
+        then = {x["activity_type"] for x in e.after.get("exercises") or []}
+        added |= {now[k]: day for k in then if k in now and k not in was}
+        taken_out |= {name: day for k, name in was.items() if k not in then and k not in now}
+    return {"added": added, "taken_out": taken_out}
 
 
 # ── Problems the patient reports with an exercise (2026-12-09) ──────────────

@@ -764,3 +764,13 @@ button.primary.small { min-height: 38px; padding: 0 14px; border-radius: 10px; }
   border-radius: 10px; background: var(--warn-soft); color: var(--text); }
 .removed-before strong { color: var(--warn); }
 .removed-before ul { margin: 6px 0; padding-left: 18px; }
+
+/* Fix 25, step 3: the progress review of the current plan */
+.plan-review { margin-top: 20px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.review-due { color: var(--warn); font-weight: 600; }
+.badge.review-due-badge { background: #fef3c7; color: #92400e; text-transform: none; }
+.review-result { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.review-result ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* Fix 25: a change proposed in the chat or in a review */
+.proposal { margin-top: 10px; padding: 10px 12px; background: var(--primary-soft); border-radius: 10px; font-size: 13px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }

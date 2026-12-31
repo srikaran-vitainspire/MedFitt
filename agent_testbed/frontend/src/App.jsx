@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import AgentPanel from "./AgentPanel.jsx";
 import PatientPlan from "./PatientPlan.jsx";
+import Proposal from "./Proposal.jsx";
 import RemovalReport from "./RemovalReport.jsx";
 
 // No login. Patient tab: pick a patient and see the plan their doctor
@@ -30,6 +31,8 @@ export default function App() {
   // Bumped after each reply or review, so the side panels reload.
   const [version, setVersion] = useState(0);
   const bump = () => setVersion((v) => v + 1);
+  // Fix 25, step 2: a change proposed in the chat, on its way to the plan editor.
+  const [proposal, setProposal] = useState(null);
 
   // Patient list (the same in both tabs: no doctor is chosen).
   // Only the latest request counts: an older one finishing late (or failing)
@@ -149,7 +152,8 @@ export default function App() {
               // The plan covers the page; the chat is a button fixed at the bottom right.
               <div className="doctor-page">
                 {/* key: a new panel per patient, so a late reply for the previous patient can't land here */}
-                <AgentPanel key={`panel-${patientId}`} patientId={patientId} version={version} onChanged={bump} />
+                <AgentPanel key={`panel-${patientId}`} patientId={patientId} version={version} onChanged={bump}
+                            proposal={proposal} onProposalTaken={() => setProposal(null)} />
                 <details className="record">
                   <summary>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -161,7 +165,7 @@ export default function App() {
                   </summary>
                   <ContextPanel key={patientId} patientId={patientId} />
                 </details>
-                <ChatWidget key={`chat-${patientId}`} patientId={patientId} onReply={bump} />
+                <ChatWidget key={`chat-${patientId}`} patientId={patientId} onReply={bump} onApply={setProposal} />
               </div>
             )}
           </div>
@@ -175,22 +179,27 @@ export default function App() {
   );
 }
 
-// Drafts waiting for review, every patient's, oldest first (the portal: no doctor is chosen).
+// Drafts waiting for review, every patient's, oldest first (the portal: no doctor is chosen);
+// then the approved plans due for a progress review (fix 25, step 3).
 function ReviewQueue({ version, current, onOpen }) {
   const [items, setItems] = useState([]);
+  const [due, setDue] = useState([]);
 
   useEffect(() => {
     api("GET", "/review-queue")
       .then(setItems)
       .catch(() => setItems([]));
+    api("GET", "/reviews-due")
+      .then(setDue)
+      .catch(() => setDue([]));
   }, [version]);
 
-  if (!items.length) return null;
+  if (!items.length && !due.length) return null;
   return (
-    <aside className="queue" aria-label="Drafts waiting for review">
+    <aside className="queue" aria-label="Drafts and progress reviews waiting">
       <div className="queue-head">
         <span className="queue-title">Review queue</span>
-        <span className="queue-count">{items.length}</span>
+        <span className="queue-count">{items.length + due.length}</span>
       </div>
       <div className="queue-items">
         {items.map((q) => (
@@ -206,6 +215,17 @@ function ReviewQueue({ version, current, onOpen }) {
             <span className="small muted ellipsis">{q.problem || "—"}</span>
           </button>
         ))}
+        {due.map((q) => (
+          <button key={q.plan_id} className={`queue-item ${q.patient_id === current ? "on" : ""}`}
+                  onClick={() => onOpen(q.patient_id)}>
+            <span className="queue-row">
+              <strong>#{q.patient_id.slice(0, 8)}</strong>
+              <span className="badge review-due-badge">Progress review due</span>
+            </span>
+            <span className="small">{q.age ?? "?"} {sexShort(q.sex)}</span>
+            <span className="small muted">Due since {q.due_on}</span>
+          </button>
+        ))}
       </div>
     </aside>
   );
@@ -219,12 +239,13 @@ function chatWhen(iso) {
 // The doctor chat as a small button fixed at the bottom right. Closing only
 // hides the window: the chat stays mounted, so its messages, and an answer
 // still on its way, are kept until the patient changes.
-function ChatWidget({ patientId, onReply }) {
+function ChatWidget({ patientId, onReply, onApply }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <div className={`chat-window ${open ? "open" : ""}`} aria-hidden={!open}>
-        <Chat patientId={patientId} onReply={onReply} onClose={() => setOpen(false)} />
+        <Chat patientId={patientId} onReply={onReply} onClose={() => setOpen(false)}
+              onApply={(p) => { setOpen(false); onApply(p); }} />
       </div>
       {!open && (
         <button type="button" className="chat-fab" onClick={() => setOpen(true)} title="Ask the AI about this patient">
@@ -239,7 +260,7 @@ function ChatWidget({ patientId, onReply }) {
   );
 }
 
-function Chat({ patientId, onReply, onClose }) {
+function Chat({ patientId, onReply, onClose, onApply }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -266,7 +287,8 @@ function Chat({ patientId, onReply, onClose }) {
     const query = new URLSearchParams(thread ? { ...who, thread_id: thread } : who);
     return api("GET", `/chat/history?${query}`)
       .then((saved) => setMessages(saved.map((m) => ({ role: m.role, content: m.content,
-                                                       lookedUp: m.meta?.looked_up || [] }))))
+                                                       lookedUp: m.meta?.looked_up || [],
+                                                       proposal: m.meta?.proposal }))))
       .catch((err) => setChatError(err.message));
   }
 
@@ -314,7 +336,7 @@ function Chat({ patientId, onReply, onClose }) {
       const out = await api("POST", "/chat", { ...who, message, thread_id: threadId });
       setMessages((m) => [
         ...m,
-        { role: "assistant", content: out.reply, lookedUp: out.looked_up || [] },
+        { role: "assistant", content: out.reply, lookedUp: out.looked_up || [], proposal: out.proposal },
         // Bug #3: the answer came, but the chat log couldn't be saved.
         ...(out.saved === false
           ? [{ role: "error", content: "This answer couldn't be saved: it won't show after a reload." }]
@@ -379,6 +401,7 @@ function Chat({ patientId, onReply, onClose }) {
         {messages.map((m, i) => (
           <div key={i} className={`msg ${m.role}`}>
             <div className="content">{m.content}</div>
+            {m.proposal && <Proposal p={m.proposal} onApply={() => onApply(m.proposal)} />}
             {/* What the agent checked for this answer (fix 18), built by the backend from its
                 real tool calls, never from the AI's text. None: no line. */}
             {m.lookedUp?.length > 0 && (

@@ -31,6 +31,7 @@ from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
 
 from store.db import session
+from agent import propose
 
 
 RECORD_VISITS = 10  # the record holds the last 10 visit dates (app/clinic.py, app/clinic_api.py)
@@ -270,7 +271,7 @@ def get_problems(context: dict) -> dict:
     for r in rows[:MAX_PROBLEMS]:
         s = r.get("suggestion") or {}
         item = {"day": r["day"], "exercise": r["exercise"], "patient_note": r["note"],
-                "state": f"resolved on {r['resolved_on']}" if r.get("resolved_on") else "open",
+                "state": f"marked resolved by the doctor on {r['resolved_on']}" if r.get("resolved_on") else "open",
                 "from_current_plan": r["plan_id"] == current}
         if r.get("warning"):
             item["warning_signs"] = r["warning"]
@@ -302,6 +303,20 @@ def get_research(db: Session, facts: dict, exercise: str | None = None) -> dict:
     note = "Our research lines (research/*.md), not clinically reviewed yet."
     return {"research": lines, "note": note if lines else f"No research line for this. {note}"}
 
+
+def propose_change(db: Session, context: dict, facts: dict, action: str, exercise: str,
+                   replacement: str | None = None, reason: str = "") -> dict:
+    """Fix 25, step 2: one checked change to the approved plan. Saves nothing."""
+    action = action.strip().lower()
+    if action not in propose.ACTIONS:
+        return {"error": f"Unknown action {action!r}. One of: {', '.join(propose.ACTIONS)}."}
+    ex = _find_exercise(db, exercise)
+    if isinstance(ex,dict):
+        return ex
+    new =  _find_exercise(db, replacement) if replacement and action ==  "replace" else None
+    if isinstance(new, dict):
+        return new
+    return propose.check(db, context, facts, action, ex, new, reason)
 
 
 # ── The tools as the AI sees them (step 4) ──────────────────────────────────
@@ -421,5 +436,30 @@ def get_research_tool(state: Annotated[dict, InjectedState], exercise: str | Non
     return _with_db(get_research, state, exercise)
 
 
+
+@tool("propose_change", parse_docstring=True)
+def propose_change_tool(action: str, exercise: str, reason: str, state: Annotated[dict, InjectedState],
+                        replacement: str | None = None) -> dict:
+    """Propose one change to the approved plan, checked by our safety rules. It changes nothing:
+    the doctor gets a button that opens it in the plan editor.
+
+    Use it only when the doctor asks for a change, or asks what to change. One
+    change per answer. Doses come from our rules. An error means no proposal
+    is shown: tell the doctor why.
+
+    Args:
+        action: lower_dose (one step easier), replace, remove or add.
+        exercise: The exercise in the plan to change; for add, the exercise to add.
+        reason: One or two short sentences for the doctor, only from what your tools returned.
+        replacement: Only for replace: the new exercise. Leave it out to let our rules choose the best one.
+    """
+    try:
+        with _session() as db:
+            return propose_change(db, state["context"], state["facts"], action, exercise, replacement, reason)
+    except Exception as exc:
+        return {"error": f"The tool failed ({type(exc).__name__}). No proposal is shown: say so."}
+
+
 TOOLS = [get_visits_tool, get_readings_tool, check_exercise_tool, list_programme_tool,
-         get_draft_tool, get_plan_tool, get_progress_tool, get_problems_tool, get_research_tool]
+         get_draft_tool, get_plan_tool, get_progress_tool, get_problems_tool, get_research_tool,
+         propose_change_tool]
